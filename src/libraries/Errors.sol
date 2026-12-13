@@ -28,6 +28,8 @@ library Errors {
     error NotProfileOwner();
     error ProfileNotFound();
     error InvalidLinkIndex();
+    error NoPendingProfileTransfer();
+    error NotPendingProfileRecipient();
 
     // Token
     error NotToken();

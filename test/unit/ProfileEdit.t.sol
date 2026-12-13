@@ -117,6 +117,8 @@ contract ProfileEditTest is BaseTest {
         uint256 profileId = _profile(alice, "alice");
         vm.prank(alice);
         identitySystem.transferToken(profileId, bob);
+        vm.prank(bob);
+        identitySystem.acceptProfileTransfer(profileId);
 
         vm.prank(bob);
         profileSystem.updateProfile(profileId, _field(DataTypes.ProfileField.NAME, "Bob"), _noLinks());

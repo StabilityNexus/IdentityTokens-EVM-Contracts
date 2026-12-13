@@ -10,6 +10,10 @@ library Events {
 
     event ProfileUpdated(uint256 indexed tokenId);
 
+    event ProfileTransferOffered(uint256 indexed tokenId, address indexed from, address indexed to);
+
+    event ProfileTransferCancelled(uint256 indexed tokenId, address indexed from, address indexed to);
+
     //  Token
     event TokenCreated(uint256 indexed tokenId, uint256 indexed rootId, string tokenName, string tokenType);
 

@@ -39,6 +39,9 @@ contract IdentitySystem is ERC721, DevFeeModule, AttestationModule, FlagModule {
     // Profile ownership tracking (one profile per wallet, persistent mint guard lives in ProfileSystem)
     mapping(address => bool) public hasProfile;
 
+    // Profile token id => wallet it is offered to; the token moves only when that wallet accepts
+    mapping(uint256 => address) public pendingProfileTransfer;
+
     // Root identity storage
     mapping(uint256 => DataTypes.RootIdentity) public rootIdentities;
     mapping(address => uint256) public ownerToRootId;
@@ -200,39 +203,61 @@ contract IdentitySystem is ERC721, DevFeeModule, AttestationModule, FlagModule {
         return tokenId;
     }
 
+    /**
+     * @notice Sends a token made with createToken at once. A profile token is only offered:
+     *         it moves when `sendingTo` calls acceptProfileTransfer, so no wallet gets a profile
+     *         it did not ask for. A new offer replaces the previous one.
+     * @param tokenId The token to send; the caller must hold it. Root tokens cannot be sent.
+     * @param sendingTo The recipient.
+     */
     function transferToken(uint256 tokenId, address sendingTo) external payable {
         if (ownerOf(tokenId) != msg.sender) revert Errors.NotHolder();
         if (tokenTypeOf(tokenId) == DataTypes.TokenType.ROOT) revert Errors.CannotTransferRoot();
         if (sendingTo == msg.sender) revert Errors.SelfTransfer();
         if (sendingTo == address(0)) revert Errors.ZeroAddress();
 
-        // enforce one-profile-per-wallet on the receiving end
         if (tokenTypeOf(tokenId) == DataTypes.TokenType.PROFILE) {
+            // Checked again on accept, as the recipient may get a profile in between
             if (hasProfile[sendingTo]) revert Errors.RecipientAlreadyHasProfile();
-            hasProfile[sendingTo] = true;
-            hasProfile[msg.sender] = false;
-        } else {
-            // SUB tokens: check expiry
-            if (tokens[tokenId].validUntil != 0 && tokens[tokenId].validUntil < block.timestamp) {
-                revert Errors.TokenExpired();
-            }
+            pendingProfileTransfer[tokenId] = sendingTo;
+            emit Events.ProfileTransferOffered(tokenId, msg.sender, sendingTo);
+            return;
         }
 
-        // Record transfer
-        transferHistory[tokenId].push(sendingTo);
-        tokens[tokenId].transferCount++;
+        if (tokens[tokenId].validUntil != 0 && tokens[tokenId].validUntil < block.timestamp) {
+            revert Errors.TokenExpired();
+        }
+        _moveToken(msg.sender, sendingTo, tokenId);
+    }
 
-        // Update wallet indices
-        _removeFromWalletList(msg.sender, tokenId);
-        _walletTokenIndex[sendingTo][tokenId] = walletTokens[sendingTo].length;
-        walletTokens[sendingTo].push(tokenId);
+    /**
+     * @notice Takes a profile token offered to the caller with transferToken.
+     * @param tokenId The offered profile token.
+     */
+    function acceptProfileTransfer(uint256 tokenId) external payable {
+        address recipient = pendingProfileTransfer[tokenId];
+        if (recipient == address(0)) revert Errors.NoPendingProfileTransfer();
+        if (recipient != msg.sender) revert Errors.NotPendingProfileRecipient();
+        if (hasProfile[msg.sender]) revert Errors.RecipientAlreadyHasProfile();
 
-        // Execute controlled transfer
-        _internalTransferActive = true;
-        _transfer(msg.sender, sendingTo, tokenId);
-        _internalTransferActive = false;
+        delete pendingProfileTransfer[tokenId];
+        address from = ownerOf(tokenId);
+        hasProfile[from] = false;
+        hasProfile[msg.sender] = true;
+        _moveToken(from, msg.sender, tokenId);
+    }
 
-        emit Events.TokenTransferred(tokenId, msg.sender, sendingTo);
+    /**
+     * @notice Withdraws the pending offer of a profile token held by the caller.
+     * @param tokenId The offered profile token.
+     */
+    function cancelProfileTransfer(uint256 tokenId) external payable {
+        if (ownerOf(tokenId) != msg.sender) revert Errors.NotHolder();
+        address recipient = pendingProfileTransfer[tokenId];
+        if (recipient == address(0)) revert Errors.NoPendingProfileTransfer();
+
+        delete pendingProfileTransfer[tokenId];
+        emit Events.ProfileTransferCancelled(tokenId, msg.sender, recipient);
     }
 
     function burnToken(uint256 tokenId) external payable {
@@ -242,6 +267,7 @@ contract IdentitySystem is ERC721, DevFeeModule, AttestationModule, FlagModule {
         // If burning a profile token, clear the wallet's profile flag and clean up ProfileSystem state
         if (tokenTypeOf(tokenId) == DataTypes.TokenType.PROFILE) {
             hasProfile[msg.sender] = false;
+            delete pendingProfileTransfer[tokenId];
             if (profileSystem != address(0)) {
                 IProfileSystem(profileSystem).cleanupBurnedProfile(tokenId);
             }
@@ -368,6 +394,24 @@ contract IdentitySystem is ERC721, DevFeeModule, AttestationModule, FlagModule {
         // Caps each type at 1e10 - 1 mints
         if (serial >= SERIAL_SPACE) revert Errors.IdSpaceExhausted();
         return (uint256(t) + 1) * SERIAL_SPACE + ((serial * MIX + uint256(t) * SALT) % SERIAL_SPACE);
+    }
+
+    function _moveToken(address from, address to, uint256 tokenId) private {
+        // Record transfer
+        transferHistory[tokenId].push(to);
+        tokens[tokenId].transferCount++;
+
+        // Update wallet indices
+        _removeFromWalletList(from, tokenId);
+        _walletTokenIndex[to][tokenId] = walletTokens[to].length;
+        walletTokens[to].push(tokenId);
+
+        // Execute controlled transfer
+        _internalTransferActive = true;
+        _transfer(from, to, tokenId);
+        _internalTransferActive = false;
+
+        emit Events.TokenTransferred(tokenId, from, to);
     }
 
     function _removeFromWalletList(address wallet, uint256 tokenId) internal {

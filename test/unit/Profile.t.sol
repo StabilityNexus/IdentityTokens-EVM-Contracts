@@ -132,6 +132,8 @@ contract ProfileTest is BaseTest {
         // Bob has no profile yet
         vm.prank(alice);
         identitySystem.transferToken(profileId, bob);
+        vm.prank(bob);
+        identitySystem.acceptProfileTransfer(profileId);
 
         assertEq(identitySystem.ownerOf(profileId), bob);
         assertFalse(identitySystem.hasProfile(alice));
@@ -161,6 +163,8 @@ contract ProfileTest is BaseTest {
 
         vm.prank(alice);
         identitySystem.transferToken(profileId, bob);
+        vm.prank(bob);
+        identitySystem.acceptProfileTransfer(profileId);
 
         // Alice gave hers away, but the mint guard is permanent
         vm.prank(alice);
