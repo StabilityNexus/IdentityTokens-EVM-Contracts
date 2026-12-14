@@ -104,6 +104,15 @@ contract DevFeeTest is Test {
         profileSystem.updateProfile{ value: DONATION }(profileId, _noFields(), _noLinks());
 
         vm.prank(alice);
+        identitySystem.transferToken{ value: DONATION }(profileId, bob);
+        vm.prank(alice);
+        identitySystem.cancelProfileTransfer{ value: DONATION }(profileId);
+        vm.prank(alice);
+        identitySystem.transferToken{ value: DONATION }(profileId, bob);
+        vm.prank(bob);
+        identitySystem.acceptProfileTransfer{ value: DONATION }(profileId);
+
+        vm.prank(alice);
         uint256 tokenId = identitySystem.createToken{ value: DONATION }("Degree", "education", "", "", 0);
         vm.prank(bob);
         identitySystem.attestToken{ value: DONATION }(tokenId, 30 days);
@@ -117,7 +126,7 @@ contract DevFeeTest is Test {
         vm.prank(charlie);
         identitySystem.burnToken{ value: DONATION }(tokenId);
 
-        assertEq(address(identitySystem).balance, 8 * DONATION);
+        assertEq(address(identitySystem).balance, 12 * DONATION);
         assertEq(address(profileSystem).balance, 2 * DONATION);
     }
 

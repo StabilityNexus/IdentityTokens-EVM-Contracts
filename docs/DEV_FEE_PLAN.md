@@ -17,7 +17,7 @@ Every user action in dit can carry a small donation to AOSSIE (a non-profit), ab
 | Set at deployment | `dev`, `devFeeReceiver`, `devFee` via the `IdentitySystem` constructor; all three are the AOSSIE wallet / 100 by default |
 | Who computes the amount | dit, at click time: estimated gas of that exact call × `eth_gasPrice` × `devFee` / 100. The contract can't: `msg.value` is fixed before the gas price and gas used are known |
 | Contract check | None on the amount. Any `msg.value` is accepted (the donation is optional anyway) |
-| Which functions | All nine user writes: `createRootIdentity`, `createToken`, `transferToken`, `burnToken`, `attestToken`, `revokeAttestation`, `flagToken`, `createProfile`, `updateProfile` |
+| Which functions | All eleven user writes: `createRootIdentity`, `createToken`, `transferToken`, `acceptProfileTransfer`, `cancelProfileTransfer`, `burnToken`, `attestToken`, `revokeAttestation`, `flagToken`, `createProfile`, `updateProfile` |
 | Shared `dev` | One set of settings in `IdentitySystem`; one propose/accept covers both contracts |
 | Where the money sits | In each contract until `withdrawDevFees()` (pull, no transfer per user transaction) |
 | Who withdraws | Only `dev`. One call collects from both contracts and sends everything to `devFeeReceiver` |
@@ -29,7 +29,7 @@ Every user action in dit can carry a small donation to AOSSIE (a non-profit), ab
 - `src/modules/DevFeeModule.sol`: the settings, `MAX_DEV_FEE`, and the dev-only setters and handover.
 - `IdentitySystem`:
   - inherits `DevFeeModule`; its constructor takes `(_dev, _devFeeReceiver, _devFee)`;
-  - its four user writes are `payable`;
+  - its six user writes are `payable`;
   - `withdrawDevFees()` sweeps `ProfileSystem` through `sweepDevFees` and sends both balances on.
 - `AttestationModule`, `FlagModule`, `ProfileSystem`: their user writes are `payable`. `ProfileSystem.sweepDevFees` is callable only by `IdentitySystem`.
 - Errors: `NotDev`, `NotPendingDev`, `DevFeeTooHigh`, `DevFeeTransferFailed`.
@@ -50,7 +50,7 @@ Every user action in dit can carry a small donation to AOSSIE (a non-profit), ab
   - Dev-fee error messages in `lib/errors.ts`.
   - `lib/devFee.ts` (`donationAmount`, `describeDevFee`, `parseDevFeeInput`), checked by `npm run check:devfee`.
 - **Write hooks:**
-  - Each of the nine takes a `donate` flag.
+  - Each of the eleven takes a `donate` flag.
   - A shared `useDonation` computes the value at click time.
   - "Preparing" counts as pending, so buttons stay disabled during the estimate.
   - Nothing is donated if the box is unticked, `devFee` hasn't loaded, or the estimate fails (the wallet then shows why the call fails).
