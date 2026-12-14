@@ -206,7 +206,7 @@ contract IdentitySystem is ERC721, DevFeeModule, AttestationModule, FlagModule {
     /**
      * @notice Sends a token made with createToken at once. A profile token is only offered:
      *         it moves when `sendingTo` calls acceptProfileTransfer, so no wallet gets a profile
-     *         it did not ask for. A new offer replaces the previous one.
+     *         it did not ask for. A new offer cancels the previous one.
      * @param tokenId The token to send; the caller must hold it. Root tokens cannot be sent.
      * @param sendingTo The recipient.
      */
@@ -219,6 +219,8 @@ contract IdentitySystem is ERC721, DevFeeModule, AttestationModule, FlagModule {
         if (tokenTypeOf(tokenId) == DataTypes.TokenType.PROFILE) {
             // Checked again on accept, as the recipient may get a profile in between
             if (hasProfile[sendingTo]) revert Errors.RecipientAlreadyHasProfile();
+            address previous = pendingProfileTransfer[tokenId];
+            if (previous != address(0)) emit Events.ProfileTransferCancelled(tokenId, msg.sender, previous);
             pendingProfileTransfer[tokenId] = sendingTo;
             emit Events.ProfileTransferOffered(tokenId, msg.sender, sendingTo);
             return;
@@ -264,10 +266,14 @@ contract IdentitySystem is ERC721, DevFeeModule, AttestationModule, FlagModule {
         if (ownerOf(tokenId) != msg.sender) revert Errors.NotHolder();
         if (tokenTypeOf(tokenId) == DataTypes.TokenType.ROOT) revert Errors.NotToken();
 
-        // If burning a profile token, clear the wallet's profile flag and clean up ProfileSystem state
+        // Burning a profile clears the wallet's profile flag and pending offer, and cleans up ProfileSystem state
         if (tokenTypeOf(tokenId) == DataTypes.TokenType.PROFILE) {
             hasProfile[msg.sender] = false;
-            delete pendingProfileTransfer[tokenId];
+            address recipient = pendingProfileTransfer[tokenId];
+            if (recipient != address(0)) {
+                delete pendingProfileTransfer[tokenId];
+                emit Events.ProfileTransferCancelled(tokenId, msg.sender, recipient);
+            }
             if (profileSystem != address(0)) {
                 IProfileSystem(profileSystem).cleanupBurnedProfile(tokenId);
             }
@@ -301,7 +307,7 @@ contract IdentitySystem is ERC721, DevFeeModule, AttestationModule, FlagModule {
             if (tokenTypeOf(tokenId) == DataTypes.TokenType.ROOT) {
                 revert Errors.RootNonTransferable();
             }
-            // Sub & Profile tokens: only via transferToken()
+            // Other tokens move only through transferToken(); profile tokens through acceptProfileTransfer()
             if (!_internalTransferActive) {
                 revert Errors.UseTransferToken();
             }

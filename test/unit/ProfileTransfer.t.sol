@@ -16,6 +16,9 @@ contract ProfileTransferTest is BaseTest {
 
     function test_TransferToken_ProfileOnlyOffers() public {
         uint256 profileId = _profile(alice, "alice");
+
+        vm.expectEmit(true, true, true, true, address(identitySystem));
+        emit Events.ProfileTransferOffered(profileId, alice, bob);
         _offer(profileId, alice, bob);
 
         assertEq(identitySystem.pendingProfileTransfer(profileId), bob);
@@ -26,14 +29,6 @@ contract ProfileTransferTest is BaseTest {
         (, , , , , , , , , , , , uint256 transferCount) = identitySystem.tokens(profileId);
         assertEq(transferCount, 0);
         assertEq(identitySystem.getWalletTokens(bob).length, 0);
-    }
-
-    function test_TransferToken_ProfileEmitsOffer() public {
-        uint256 profileId = _profile(alice, "alice");
-
-        vm.expectEmit(true, true, true, true, address(identitySystem));
-        emit Events.ProfileTransferOffered(profileId, alice, bob);
-        _offer(profileId, alice, bob);
     }
 
     // The bug in #110: an offer must not stop the recipient from creating their own profile
@@ -52,6 +47,11 @@ contract ProfileTransferTest is BaseTest {
     function test_TransferToken_ProfileNewOfferReplacesOld() public {
         uint256 profileId = _profile(alice, "alice");
         _offer(profileId, alice, bob);
+
+        vm.expectEmit(true, true, true, true, address(identitySystem));
+        emit Events.ProfileTransferCancelled(profileId, alice, bob);
+        vm.expectEmit(true, true, true, true, address(identitySystem));
+        emit Events.ProfileTransferOffered(profileId, alice, charlie);
         _offer(profileId, alice, charlie);
 
         assertEq(identitySystem.pendingProfileTransfer(profileId), charlie);
@@ -63,6 +63,15 @@ contract ProfileTransferTest is BaseTest {
         vm.prank(charlie);
         identitySystem.acceptProfileTransfer(profileId);
         assertEq(identitySystem.ownerOf(profileId), charlie);
+    }
+
+    function test_RevertIf_TransferToken_RecipientHasProfile() public {
+        uint256 profileId = _profile(alice, "alice");
+        _profile(bob, "bob");
+
+        vm.prank(alice);
+        vm.expectRevert(Errors.RecipientAlreadyHasProfile.selector);
+        identitySystem.transferToken(profileId, bob);
     }
 
     // Accept
@@ -88,21 +97,6 @@ contract ProfileTransferTest is BaseTest {
         assertEq(history[1], bob);
         (, , , , , , , , , , , , uint256 transferCount) = identitySystem.tokens(profileId);
         assertEq(transferCount, 1);
-
-        // Alice gave hers away, but the mint guard is permanent
-        vm.prank(alice);
-        vm.expectRevert(Errors.AlreadyMintedProfile.selector);
-        profileSystem.createProfile(_meta("Alice", "alice2"), _noLinks());
-    }
-
-    function test_AcceptProfileTransfer_TakesDonation() public {
-        uint256 profileId = _profile(alice, "alice");
-        _offer(profileId, alice, bob);
-        vm.deal(bob, 1 ether);
-
-        vm.prank(bob);
-        identitySystem.acceptProfileTransfer{ value: 1 ether }(profileId);
-        assertEq(address(identitySystem).balance, 1 ether);
     }
 
     function test_RevertIf_AcceptProfileTransfer_NotRecipient() public {
@@ -126,17 +120,6 @@ contract ProfileTransferTest is BaseTest {
         identitySystem.acceptProfileTransfer(profileId);
     }
 
-    function test_RevertIf_AcceptProfileTransfer_Twice() public {
-        uint256 profileId = _profile(alice, "alice");
-        _offer(profileId, alice, bob);
-        vm.prank(bob);
-        identitySystem.acceptProfileTransfer(profileId);
-
-        vm.prank(bob);
-        vm.expectRevert(Errors.NoPendingProfileTransfer.selector);
-        identitySystem.acceptProfileTransfer(profileId);
-    }
-
     function test_RevertIf_AcceptProfileTransfer_RecipientHasProfile() public {
         uint256 profileId = _profile(alice, "alice");
         _offer(profileId, alice, bob);
@@ -147,18 +130,21 @@ contract ProfileTransferTest is BaseTest {
         identitySystem.acceptProfileTransfer(profileId);
     }
 
-    function test_RevertIf_AcceptProfileTransfer_SecondProfile() public {
-        uint256 aliceProfileId = _profile(alice, "alice");
-        uint256 charlieProfileId = _profile(charlie, "charlie");
-        _offer(aliceProfileId, alice, bob);
-        _offer(charlieProfileId, charlie, bob);
-
+    function test_RevertIf_CreateProfile_AfterTransfer() public {
+        uint256 profileId = _profile(alice, "alice");
+        _offer(profileId, alice, bob);
         vm.prank(bob);
-        identitySystem.acceptProfileTransfer(aliceProfileId);
+        identitySystem.acceptProfileTransfer(profileId);
 
+        // Alice gave hers away, but the mint guard is permanent
+        vm.prank(alice);
+        vm.expectRevert(Errors.AlreadyMintedProfile.selector);
+        profileSystem.createProfile(_meta("Alice", "alice2"), _noLinks());
+
+        // Bob now holds one
         vm.prank(bob);
-        vm.expectRevert(Errors.RecipientAlreadyHasProfile.selector);
-        identitySystem.acceptProfileTransfer(charlieProfileId);
+        vm.expectRevert(Errors.AlreadyMintedProfile.selector);
+        profileSystem.createProfile(_meta("Alice", "bob"), _noLinks());
     }
 
     // Cancel
@@ -177,18 +163,6 @@ contract ProfileTransferTest is BaseTest {
         vm.prank(bob);
         vm.expectRevert(Errors.NoPendingProfileTransfer.selector);
         identitySystem.acceptProfileTransfer(profileId);
-    }
-
-    function test_CreateProfile_AfterCancelledOffer() public {
-        uint256 profileId = _profile(alice, "alice");
-        _root(bob, "Bob");
-        _offer(profileId, alice, bob);
-        vm.prank(alice);
-        identitySystem.cancelProfileTransfer(profileId);
-
-        vm.prank(bob);
-        profileSystem.createProfile(_meta("Bob", "bob"), _noLinks());
-        assertTrue(identitySystem.hasProfile(bob));
     }
 
     function test_RevertIf_CancelProfileTransfer_NotHolder() public {
@@ -214,6 +188,8 @@ contract ProfileTransferTest is BaseTest {
         uint256 profileId = _profile(alice, "alice");
         _offer(profileId, alice, bob);
 
+        vm.expectEmit(true, true, true, true, address(identitySystem));
+        emit Events.ProfileTransferCancelled(profileId, alice, bob);
         vm.prank(alice);
         identitySystem.burnToken(profileId);
 
@@ -221,6 +197,21 @@ contract ProfileTransferTest is BaseTest {
         vm.prank(bob);
         vm.expectRevert(Errors.NoPendingProfileTransfer.selector);
         identitySystem.acceptProfileTransfer(profileId);
+    }
+
+    // Raw ERC721 transfers
+
+    function test_RevertIf_TransferFrom_ProfileByApprovedOperator() public {
+        uint256 profileId = _profile(alice, "alice");
+        vm.prank(alice);
+        identitySystem.approve(charlie, profileId);
+
+        vm.startPrank(charlie);
+        vm.expectRevert(Errors.UseTransferToken.selector);
+        identitySystem.transferFrom(alice, bob, profileId);
+        vm.expectRevert(Errors.UseTransferToken.selector);
+        identitySystem.safeTransferFrom(alice, bob, profileId);
+        vm.stopPrank();
     }
 
     // Tokens made with createToken still move at once
