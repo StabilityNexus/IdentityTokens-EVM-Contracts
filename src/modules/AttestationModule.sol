@@ -46,6 +46,7 @@ abstract contract AttestationModule {
         if (tokenValidUntil != 0 && expiresAt > tokenValidUntil) {
             expiresAt = tokenValidUntil;
         }
+        if (expiresAt <= block.timestamp) revert Errors.TokenExpiresTooSoon();
 
         uint256 newIndex = _attestations[tokenId].length;
 

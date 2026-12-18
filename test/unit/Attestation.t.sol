@@ -269,6 +269,29 @@ contract AttestationTest is BaseTest {
         identitySystem.attestToken(subId, 365 days);
     }
 
+    function test_RevertIf_AttestToken_ZeroDuration() public {
+        _root(alice, "Alice");
+        _root(bob, "Bob");
+        uint256 subId = _token(alice);
+
+        vm.prank(bob);
+        vm.expectRevert(Errors.TokenExpiresTooSoon.selector);
+        identitySystem.attestToken(subId, 0);
+    }
+
+    function test_RevertIf_AttestToken_TokenExpiresNow() public {
+        _root(alice, "Alice");
+        _root(bob, "Bob");
+        vm.prank(alice);
+        uint256 subId = identitySystem.createToken("Temp", "credential", bytes(""), "", block.timestamp + 5 days);
+
+        // Token is still valid this second, but the clamp leaves an attestation that is already expired
+        vm.warp(block.timestamp + 5 days);
+        vm.prank(bob);
+        vm.expectRevert(Errors.TokenExpiresTooSoon.selector);
+        identitySystem.attestToken(subId, 365 days);
+    }
+
     function test_RevertIf_AttestToken_Burned() public {
         _root(alice, "Alice");
         _root(bob, "Bob");
