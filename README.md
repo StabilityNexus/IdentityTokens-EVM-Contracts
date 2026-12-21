@@ -92,8 +92,8 @@ The smart contracts are currently deployed on the Ethereum **Sepolia Testnet**:
 
 | Smart Contract     | Contract Address                             | Sepolia Etherscan Link                                                                               |
 | ------------------ | -------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| **IdentitySystem** | `0x82b049805626202D04c7450b386732B34180D634` | [View on Etherscan](https://sepolia.etherscan.io/address/0x82b049805626202D04c7450b386732B34180D634) |
-| **ProfileSystem**  | `0x34bC039aD24cd2c13b093847612180FdbEAdC78a` | [View on Etherscan](https://sepolia.etherscan.io/address/0x34bC039aD24cd2c13b093847612180FdbEAdC78a) |
+| **IdentitySystem** | `0x8C1940e044B4e2f63E36B1c1312DdeE3Af9e5b8b` | [View on Etherscan](https://sepolia.etherscan.io/address/0x8C1940e044B4e2f63E36B1c1312DdeE3Af9e5b8b) |
+| **ProfileSystem**  | `0xD09656B0E65dcf9Eb58d802c3A731Ae5008AE63F` | [View on Etherscan](https://sepolia.etherscan.io/address/0xD09656B0E65dcf9Eb58d802c3A731Ae5008AE63F) |
 
 ---
 

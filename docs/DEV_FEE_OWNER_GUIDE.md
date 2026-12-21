@@ -90,4 +90,4 @@ Until step 3 is done, the current wallet stays dev. To cancel a proposal, click 
   - `setDevFeeReceiver`
   - `proposeDev`
   - `acceptDev`
-  - IdentitySystem: _address added after deployment_
+  - IdentitySystem: `0x8C1940e044B4e2f63E36B1c1312DdeE3Af9e5b8b`
