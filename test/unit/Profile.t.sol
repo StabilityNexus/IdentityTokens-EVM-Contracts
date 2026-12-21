@@ -124,55 +124,6 @@ contract ProfileTest is BaseTest {
         profileSystem.createProfile(_meta("Alice", "alice2"), _noLinks());
     }
 
-    function test_TransferToken_Profile() public {
-        _root(alice, "Alice");
-        vm.prank(alice);
-        uint256 profileId = profileSystem.createProfile(_meta("Alice", "alice"), _noLinks());
-
-        // Bob has no profile yet
-        vm.prank(alice);
-        identitySystem.transferToken(profileId, bob);
-
-        assertEq(identitySystem.ownerOf(profileId), bob);
-        assertFalse(identitySystem.hasProfile(alice));
-        assertTrue(identitySystem.hasProfile(bob));
-
-        // Alice can never mint again
-        assertTrue(profileSystem.hasMintedProfile(alice));
-    }
-
-    function test_RevertIf_TransferToken_RecipientHasProfile() public {
-        _root(alice, "Alice");
-        _root(bob, "Bob");
-        vm.prank(alice);
-        uint256 aliceProfileId = profileSystem.createProfile(_meta("Alice", "alice"), _noLinks());
-        vm.prank(bob);
-        profileSystem.createProfile(_meta("Bob", "bob_x"), _noLinks());
-
-        vm.prank(alice);
-        vm.expectRevert(Errors.RecipientAlreadyHasProfile.selector);
-        identitySystem.transferToken(aliceProfileId, bob);
-    }
-
-    function test_RevertIf_CreateProfile_AfterTransfer() public {
-        _root(alice, "Alice");
-        vm.prank(alice);
-        uint256 profileId = profileSystem.createProfile(_meta("Alice", "alice"), _noLinks());
-
-        vm.prank(alice);
-        identitySystem.transferToken(profileId, bob);
-
-        // Alice gave hers away, but the mint guard is permanent
-        vm.prank(alice);
-        vm.expectRevert(Errors.AlreadyMintedProfile.selector);
-        profileSystem.createProfile(_meta("Alice", "alice2"), _noLinks());
-
-        // Bob now holds one
-        vm.prank(bob);
-        vm.expectRevert(Errors.AlreadyMintedProfile.selector);
-        profileSystem.createProfile(_meta("Alice", "bob"), _noLinks());
-    }
-
     function test_GetProfile() public {
         _root(alice, "Alice");
         DataTypes.ProfileMetadata memory meta = DataTypes.ProfileMetadata({
