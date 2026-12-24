@@ -1,7 +1,7 @@
 {
     "name": "identity-tokens-evm",
     "version": "1.0.0",
-    "license": "MIT",
+    "license": "GPL-3.0",
     "scripts": {
         "build": "forge build",
         "deploy": "forge script script/Deploy.s.sol:Deploy --broadcast",
