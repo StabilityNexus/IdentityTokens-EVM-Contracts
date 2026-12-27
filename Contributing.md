@@ -121,7 +121,9 @@ This installs:
 
 -   Prettier
 -   Prettier Solidity plugin
--   OpenZeppelin dependency
+-   Solhint (Solidity linting)
+
+OpenZeppelin Contracts is supplied by the pinned Foundry submodule in `lib/openzeppelin-contracts`, not by npm.
 
 ---
 
@@ -236,7 +238,13 @@ Or check formatting:
 npm run sol-check
 ```
 
-PRs failing formatting checks may be rejected.
+### 🧪 Lint Solidity
+
+```
+npm run sol-lint
+```
+
+PRs failing formatting or lint checks may be rejected.
 
 ---
 
