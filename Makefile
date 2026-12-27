@@ -1,35 +1,66 @@
+.DEFAULT_GOAL := help
+
 -include .env
 
-.PHONY: all test clean deploy install update build remove
+.PHONY: help setup install build test clean fmt fmt-check lint coverage deploy deploy-anvil
 
-# Default target: Clean, remove modules, install, update, and build
-all: clean remove install update build
+# Show the available development commands (the default target).
+help:
+	@echo "Commands:"
+	@echo "  make setup        Install pinned project dependencies"
+	@echo "  make install      Alias for setup"
+	@echo "  make build        Compile contracts"
+	@echo "  make test         Run tests"
+	@echo "  make clean        Remove build artifacts"
+	@echo "  make fmt          Format Solidity files with Prettier"
+	@echo "  make fmt-check    Check Solidity formatting"
+	@echo "  make lint         Run Foundry's Solidity linter"
+	@echo "  make coverage     Generate a test coverage summary"
+	@echo "  make deploy-anvil Deploy to a running local Anvil node"
+	@echo "  make deploy       Deploy using RPC_URL and PRIVATE_KEY from .env"
 
-# Clean the build artifacts
-clean:; forge clean
+# Restore recorded versions without upgrading dependencies.
+setup:
+	npm ci
+	git submodule update --init --recursive
 
-# Remove git modules (useful for resetting dependencies)
-remove:
-	@echo "Warning: This will remove all git submodules and lib/. Press Ctrl+C to cancel."
-	@read -p "Continue? [y/N] " confirm && [ "$$confirm" = "y" ]
-	rm -rf .gitmodules .git/modules/* lib
-	touch .gitmodules
-	@echo "Modules removed. Run 'git add . && git commit' manually if desired."
+# Keep the existing installation command as a safe alias.
+install: setup
 
-# Install OpenZeppelin Contracts
-install:; forge install OpenZeppelin/openzeppelin-contracts
+# Compile contracts and generate artifacts using foundry.toml settings.
+build:
+	forge build
 
-# Update dependencies
-update:; forge update
+# Run the Foundry unit and integration test suite.
+test:
+	forge test
 
-# Compile the smart contracts
-build:; forge build
+# Remove generated Foundry build artifacts and compiler caches.
+clean:
+	forge clean
 
-# Run tests
-test:; forge test
+# Apply the project Prettier formatting rules to Solidity files.
+fmt:
+	npm run sol-fmt-all
 
-# Deploy to a network (Requires .env file with RPC_URL and PRIVATE_KEY)
-deploy:; forge script script/Deploy.s.sol:Deploy --rpc-url $(RPC_URL) --private-key $(PRIVATE_KEY) --broadcast $(FLAGS)
+# Check Solidity formatting without modifying files.
+fmt-check:
+	npm run sol-check-all
 
-# Deploy to Anvil (Localhost) - No keys needed
-deploy-anvil:; forge script script/Deploy.s.sol:Deploy --rpc-url http://localhost:8545 --private-key 0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80 --broadcast
+# Use the installed Foundry toolchain; Solhint setup is tracked separately.
+lint:
+	forge lint
+
+# Use minimal IR optimization to avoid stack-too-deep errors during coverage.
+coverage:
+	forge coverage --ir-minimum
+
+# HelperConfig reads PRIVATE_KEY and optional dev settings from .env.
+# FLAGS can supply network-specific options such as --legacy or --verify.
+deploy:
+	@test -n "$(RPC_URL)" || { echo "Set RPC_URL in .env or pass RPC_URL=... to make."; exit 1; }
+	forge script script/Deploy.s.sol:Deploy --rpc-url "$(RPC_URL)" --broadcast $(FLAGS)
+
+# HelperConfig supplies the public Anvil test key on chain 31337.
+deploy-anvil:
+	forge script script/Deploy.s.sol:Deploy --rpc-url http://127.0.0.1:8545 --broadcast
