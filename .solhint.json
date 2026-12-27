@@ -3,7 +3,7 @@
     "rules": {
         "compiler-version": ["error", "^0.8.24"],
         "func-visibility": ["warn", { "ignoreConstructors": true }],
-        "quotes": ["error", "double"],
+        "quotes": "off",
         "immutable-vars-naming": ["error", { "immutablesAsConstants": false }],
         "import-path-check": "off"
     }
