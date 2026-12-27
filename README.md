@@ -180,6 +180,23 @@ forge test --gas-report
 forge test -vvvv
 ```
 
+#### Gas Snapshot Checks
+
+CI checks gas usage against the committed `.gas-snapshot`. Use the same CI profile locally so the fuzz run count
+and fixed random seed match:
+
+```bash
+FOUNDRY_PROFILE=ci forge snapshot --check .gas-snapshot
+```
+
+The check fails on any difference, including gas decreases and changes to the set of tests. When a change is intentional,
+regenerate the baseline, review its diff, and commit it with the change:
+
+```bash
+FOUNDRY_PROFILE=ci forge snapshot
+git diff -- .gas-snapshot
+```
+
 ### 4. Deploy Locally
 
 Start Anvil in one terminal:
