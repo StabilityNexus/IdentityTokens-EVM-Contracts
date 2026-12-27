@@ -131,7 +131,7 @@ Local build, test, and Anvil deployment need no `.env`. For testnet or live depl
   npm run sol-check-all
   ```
 
-- **Run Foundry linter:**
+- **Run Solhint (CI gate) and Foundry lint:**
   ```bash
   make lint
   ```
@@ -237,6 +237,7 @@ Follow Conventional Commits:
   - `npm run sol-lint` (Solidity linting)
   - `forge build --sizes` (Contract compilation & size limits)
   - `forge test -vvv` (Test suite execution)
+  - `make gas-check` (Exact gas snapshot check; Foundry v1.11.0)
   - `slither` (Static analysis)
 
 ---
@@ -268,9 +269,10 @@ Follow Conventional Commits:
 | :--- | :--- | :--- |
 | **Solidity** | Smart Contract Programming Language | `^0.8.24` |
 | **OpenZeppelin Contracts** | ERC-721 base implementations & security standards | `v5.5.0`, pinned Foundry submodule only ([`lib/openzeppelin-contracts`](/contracts/lib/openzeppelin-contracts)); not an npm dependency |
-| **Forge Standard Library** | Testing framework & cheatcodes (`forge-std`) | `v1.9.6` ([`lib/forge-std`](/contracts/lib/forge-std)) |
+| **Forge Standard Library** | Testing framework & cheatcodes (`forge-std`) | `v1.14.0` ([`lib/forge-std`](/contracts/lib/forge-std)) |
 | **Prettier & Plugin Solidity**| Code formatting | `prettier ^3.8.1`, `prettier-plugin-solidity ^2.2.1` |
-| **Foundry lint** | Solidity linting | `forge lint` |
+| **Solhint** | Solidity linting enforced in CI | `solhint ^5.2.0` |
+| **Foundry lint** | Additional Solidity linting | `forge lint` |
 | **Slither** | Static security analyzer | `crytic/slither-action@v0.3.0` |
 
 ---

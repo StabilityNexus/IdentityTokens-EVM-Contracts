@@ -14,7 +14,7 @@ help:
 	@echo "  make clean        Remove build artifacts"
 	@echo "  make fmt          Format Solidity files with Prettier"
 	@echo "  make fmt-check    Check Solidity formatting"
-	@echo "  make lint         Run Foundry's Solidity linter"
+	@echo "  make lint         Run Solhint and Foundry lint"
 	@echo "  make coverage     Generate a test coverage summary"
 	@echo "  make gas-check    Check the committed gas snapshot"
 	@echo "  make deploy-anvil Deploy to a running local Anvil node"
@@ -51,6 +51,7 @@ fmt-check:
 	npm run sol-check-all
 
 lint:
+	npm run sol-lint
 	forge lint
 
 # Use minimal IR optimization to avoid stack-too-deep errors during coverage.
@@ -59,6 +60,7 @@ coverage:
 
 # Match the CI profile used to generate the committed baseline.
 gas-check:
+	forge --version
 	FOUNDRY_PROFILE=ci forge snapshot --check
 
 # HelperConfig reads PRIVATE_KEY and optional dev settings from .env.

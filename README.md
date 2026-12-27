@@ -69,7 +69,8 @@
     - OpenZeppelin Contracts v5.5.0
 - **Static Analysis & Linting:**
     - Slither (security analysis)
-    - Foundry lint (Solidity linting)
+    - Solhint (CI Solidity linting)
+    - Foundry lint (additional Solidity linting)
     - Prettier Plugin Solidity (code formatting)
 
 ### 🌐 Frontend & Web3 Integration
@@ -168,7 +169,7 @@ Run `make` or `make help` to list the available commands:
 | ---------------- | ------------------------------------------------------------ |
 | `make fmt`       | Format Solidity files with Prettier                          |
 | `make fmt-check` | Check Solidity formatting without changing files             |
-| `make lint`      | Run Foundry's Solidity linter                                |
+| `make lint`      | Run Solhint (CI gate) and Foundry lint                       |
 | `make coverage`  | Run tests and print a coverage summary                       |
 | `make gas-check` | Check the committed gas snapshot with the CI profile         |
 | `make env`       | Copy `.env.example` to `.env` when absent                    |
@@ -185,7 +186,8 @@ forge test -vvvv
 #### Gas Snapshot Checks
 
 CI checks gas usage against the committed `.gas-snapshot`. Use the same CI profile locally so the fuzz run count
-and gas measurement settings match:
+and gas measurement settings match. The committed baseline was generated with Foundry v1.11.0; use that version
+when running this exact check locally:
 
 ```bash
 make gas-check
