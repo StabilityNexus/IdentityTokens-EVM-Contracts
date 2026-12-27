@@ -4,13 +4,14 @@
 
 # Make preserves quotes in included values; strip one optional pair for the shell.
 RPC_URL_NORMALIZED := $(patsubst "%",%,$(strip $(RPC_URL)))
+PRIVATE_KEY_NORMALIZED := $(patsubst "%",%,$(strip $(PRIVATE_KEY)))
 
-.PHONY: help setup install build test clean fmt fmt-check lint coverage deploy deploy-anvil
+.PHONY: help setup env install build test clean fmt fmt-check lint coverage gas-check deploy deploy-anvil
 
-# Show the available development commands (the default target).
 help:
 	@echo "Commands:"
 	@echo "  make setup        Install pinned project dependencies"
+	@echo "  make env          Create .env from .env.example if absent"
 	@echo "  make install      Alias for setup"
 	@echo "  make build        Compile contracts"
 	@echo "  make test         Run tests"
@@ -19,38 +20,37 @@ help:
 	@echo "  make fmt-check    Check Solidity formatting"
 	@echo "  make lint         Run Foundry's Solidity linter"
 	@echo "  make coverage     Generate a test coverage summary"
+	@echo "  make gas-check    Check the committed gas snapshot"
 	@echo "  make deploy-anvil Deploy to a running local Anvil node"
 	@echo "  make deploy       Deploy using RPC_URL and PRIVATE_KEY from .env"
 
 # Restore recorded versions without upgrading dependencies.
 setup:
+	@command -v forge >/dev/null 2>&1 || { echo "Foundry is required. Install it from https://getfoundry.sh/ before make setup."; exit 1; }
 	npm ci
 	git submodule update --init --recursive
 
-# Keep the existing installation command as a safe alias.
+# Copy only when absent so local credentials are preserved.
+env:
+	@if [ ! -e .env ]; then cp .env.example .env; echo "Created .env from .env.example"; else echo ".env already exists"; fi
+
 install: setup
 
-# Compile contracts and generate artifacts using foundry.toml settings.
 build:
 	forge build
 
-# Run the Foundry unit and integration test suite.
 test:
 	forge test
 
-# Remove generated Foundry build artifacts and compiler caches.
 clean:
 	forge clean
 
-# Apply the project Prettier formatting rules to Solidity files.
 fmt:
 	npm run sol-fmt-all
 
-# Check Solidity formatting without modifying files.
 fmt-check:
 	npm run sol-check-all
 
-# Use the installed Foundry toolchain; Solhint setup is tracked separately.
 lint:
 	forge lint
 
@@ -58,10 +58,15 @@ lint:
 coverage:
 	forge coverage --ir-minimum
 
+# Match the CI profile used to generate the committed baseline.
+gas-check:
+	FOUNDRY_PROFILE=ci forge snapshot --check
+
 # HelperConfig reads PRIVATE_KEY and optional dev settings from .env.
 # FLAGS can supply network-specific options such as --legacy or --verify.
 deploy:
 	@test -n "$(RPC_URL_NORMALIZED)" || { echo "Set RPC_URL in .env or pass RPC_URL=... to make."; exit 1; }
+	@test -n "$(PRIVATE_KEY_NORMALIZED)" || { echo "Set PRIVATE_KEY in .env or pass PRIVATE_KEY=... to make."; exit 1; }
 	forge script script/Deploy.s.sol:Deploy --rpc-url "$(RPC_URL_NORMALIZED)" --broadcast $(FLAGS)
 
 # HelperConfig supplies the public Anvil test key on chain 31337.

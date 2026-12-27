@@ -137,8 +137,7 @@ foundryup
 ## 📚 Install Solidity Libraries (if required)
 
 ```
-forge install OpenZeppelin/openzeppelin-contracts
-forge install foundry-rs/forge-std
+make setup
 ```
 
 ---

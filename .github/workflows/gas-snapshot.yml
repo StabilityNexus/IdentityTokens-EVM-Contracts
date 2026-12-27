@@ -1,4 +1,4 @@
-name: Gas Snapshot Diff
+name: Gas Snapshot Check
 
 on:
     push:
@@ -11,7 +11,7 @@ env:
 
 jobs:
     gas-snapshot:
-        name: Gas Snapshot Diff
+        name: Gas Snapshot Check
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v4
@@ -20,6 +20,8 @@ jobs:
 
             - name: Install Foundry
               uses: foundry-rs/foundry-toolchain@v1
+              with:
+                  version: v1.11.0
 
             - name: Check gas snapshot baseline
               run: |
@@ -27,7 +29,7 @@ jobs:
                     echo "::error::.gas-snapshot is missing. Commit a baseline snapshot to enable gas regression checks."
                     exit 1
                   fi
-                  if ! forge snapshot --check .gas-snapshot; then
+                  if ! make gas-check; then
                     echo "::error::Gas snapshot check failed. Review the output above. To regenerate the baseline, run: FOUNDRY_PROFILE=ci forge snapshot"
                     exit 1
                   fi

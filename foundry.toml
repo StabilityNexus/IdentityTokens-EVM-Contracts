@@ -38,5 +38,3 @@ number_underscore = "preserve"
 # changed [ci] to [profile.ci.fuzz] to fix the warning
 [profile.ci.fuzz]
 runs = 1000
-# Keep fuzz inputs reproducible for gas snapshot comparisons.
-seed = "0x1"

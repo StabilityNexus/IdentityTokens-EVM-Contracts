@@ -69,7 +69,7 @@
     - OpenZeppelin Contracts v5.5.0
 - **Static Analysis & Linting:**
     - Slither (security analysis)
-    - Solhint (linting & style enforcement)
+    - Foundry lint (Solidity linting)
     - Prettier Plugin Solidity (code formatting)
 
 ### 🌐 Frontend & Web3 Integration
@@ -170,6 +170,8 @@ Run `make` or `make help` to list the available commands:
 | `make fmt-check` | Check Solidity formatting without changing files             |
 | `make lint`      | Run Foundry's Solidity linter                                |
 | `make coverage`  | Run tests and print a coverage summary                       |
+| `make gas-check` | Check the committed gas snapshot with the CI profile         |
+| `make env`       | Copy `.env.example` to `.env` when absent                    |
 | `make clean`     | Remove generated Foundry build artifacts and compiler caches |
 
 For additional build and test reports:
@@ -183,10 +185,10 @@ forge test -vvvv
 #### Gas Snapshot Checks
 
 CI checks gas usage against the committed `.gas-snapshot`. Use the same CI profile locally so the fuzz run count
-and fixed random seed match:
+and gas measurement settings match:
 
 ```bash
-FOUNDRY_PROFILE=ci forge snapshot --check .gas-snapshot
+make gas-check
 ```
 
 The check fails on any difference, including gas decreases and tests missing from the baseline. When a change is intentional,
@@ -220,7 +222,7 @@ Restarting Anvil without saved state resets the local chain; deploy again afterw
 Copy the environment template:
 
 ```bash
-cp .env.example .env
+make env
 ```
 
 Set `RPC_URL` to the target network's RPC endpoint and `PRIVATE_KEY` to the deployment account's key.
