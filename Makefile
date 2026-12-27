@@ -69,10 +69,10 @@ gas-check:
 # Make preserves quotes in included values; export normalized credentials only for deploy.
 # FLAGS can supply network-specific options such as --legacy or --verify.
 deploy: export RPC_URL_NORMALIZED := $(patsubst "%",%,$(strip $(RPC_URL)))
-deploy: export PRIVATE_KEY_NORMALIZED := $(patsubst "%",%,$(strip $(PRIVATE_KEY)))
+deploy: export PRIVATE_KEY := $(patsubst "%",%,$(strip $(PRIVATE_KEY)))
 deploy:
 	@test -n "$$RPC_URL_NORMALIZED" || { echo "Set RPC_URL in .env or pass RPC_URL=... to make."; exit 1; }
-	@test -n "$$PRIVATE_KEY_NORMALIZED" || { echo "Set PRIVATE_KEY in .env or pass PRIVATE_KEY=... to make."; exit 1; }
+	@test -n "$$PRIVATE_KEY" || { echo "Set PRIVATE_KEY in .env or pass PRIVATE_KEY=... to make."; exit 1; }
 	forge script script/Deploy.s.sol:Deploy --rpc-url "$$RPC_URL_NORMALIZED" --broadcast $(FLAGS)
 
 # HelperConfig supplies the public Anvil test key on chain 31337.
