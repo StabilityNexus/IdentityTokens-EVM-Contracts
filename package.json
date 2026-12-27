@@ -5,7 +5,7 @@
     "scripts": {
         "build": "forge build",
         "deploy": "forge script script/Deploy.s.sol:Deploy --broadcast",
-        "test": "echo \"Error: no test specified\" && exit 1",
+        "test": "forge test",
         "sol-fmt": "prettier --write --plugin=prettier-plugin-solidity",
         "sol-fmt-all": "prettier --write \"**/*.sol\" --plugin=prettier-plugin-solidity",
         "sol-check": "prettier --check --plugin=prettier-plugin-solidity",
