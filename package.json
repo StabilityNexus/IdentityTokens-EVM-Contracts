@@ -9,10 +9,8 @@
         "sol-fmt": "prettier --write --plugin=prettier-plugin-solidity",
         "sol-fmt-all": "prettier --write \"**/*.sol\" --plugin=prettier-plugin-solidity",
         "sol-check": "prettier --check --plugin=prettier-plugin-solidity",
-        "sol-check-all": "prettier --check \"**/*.sol\" --plugin=prettier-plugin-solidity"
-    },
-    "dependencies": {
-        "@openzeppelin/contracts": "^5.0.0"
+        "sol-check-all": "prettier --check \"**/*.sol\" --plugin=prettier-plugin-solidity",
+        "sol-lint": "solhint --disc \"src/**/*.sol\""
     },
     "lint-staged": {
         "*.sol": "prettier --write --plugin=prettier-plugin-solidity",
@@ -22,6 +20,7 @@
         "husky": "^9.1.7",
         "lint-staged": "^16.2.7",
         "prettier": "^3.8.1",
-        "prettier-plugin-solidity": "^2.2.1"
+        "prettier-plugin-solidity": "^2.2.1",
+        "solhint": "^5.2.0"
     }
 }
