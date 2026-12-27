@@ -485,6 +485,7 @@ contract IdentitySystem is ERC721, DevFeeModule, AttestationModule, FlagModule {
             : t == DataTypes.TokenType.SUB
                 ? "Token"
                 : "Profile";
+        // solhint-disable-next-line quotes
         bytes memory json = bytes(string.concat('{"name":"DIT ', label, " ", formatTokenId(tokenId), '"}'));
         return string.concat("data:application/json;base64,", Base64.encode(json));
     }
