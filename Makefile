@@ -2,6 +2,9 @@
 
 -include .env
 
+# Make preserves quotes in included values; strip one optional pair for the shell.
+RPC_URL_NORMALIZED := $(patsubst "%",%,$(strip $(RPC_URL)))
+
 .PHONY: help setup install build test clean fmt fmt-check lint coverage deploy deploy-anvil
 
 # Show the available development commands (the default target).
@@ -58,8 +61,8 @@ coverage:
 # HelperConfig reads PRIVATE_KEY and optional dev settings from .env.
 # FLAGS can supply network-specific options such as --legacy or --verify.
 deploy:
-	@test -n "$(RPC_URL)" || { echo "Set RPC_URL in .env or pass RPC_URL=... to make."; exit 1; }
-	forge script script/Deploy.s.sol:Deploy --rpc-url "$(RPC_URL)" --broadcast $(FLAGS)
+	@test -n "$(RPC_URL_NORMALIZED)" || { echo "Set RPC_URL in .env or pass RPC_URL=... to make."; exit 1; }
+	forge script script/Deploy.s.sol:Deploy --rpc-url "$(RPC_URL_NORMALIZED)" --broadcast $(FLAGS)
 
 # HelperConfig supplies the public Anvil test key on chain 31337.
 deploy-anvil:

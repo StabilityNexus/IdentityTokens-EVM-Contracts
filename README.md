@@ -189,7 +189,7 @@ and fixed random seed match:
 FOUNDRY_PROFILE=ci forge snapshot --check .gas-snapshot
 ```
 
-The check fails on any difference, including gas decreases and changes to the set of tests. When a change is intentional,
+The check fails on any difference, including gas decreases and tests missing from the baseline. When a change is intentional,
 regenerate the baseline, review its diff, and commit it with the change:
 
 ```bash
