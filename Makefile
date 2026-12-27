@@ -2,11 +2,6 @@
 
 -include .env
 
-# Make preserves quotes in included values; strip one optional pair for the shell.
-RPC_URL_NORMALIZED := $(patsubst "%",%,$(strip $(RPC_URL)))
-PRIVATE_KEY_NORMALIZED := $(patsubst "%",%,$(strip $(PRIVATE_KEY)))
-export RPC_URL_NORMALIZED PRIVATE_KEY_NORMALIZED
-
 .PHONY: help setup env install build test clean fmt fmt-check lint coverage gas-check deploy deploy-anvil
 
 help:
@@ -67,7 +62,10 @@ gas-check:
 	FOUNDRY_PROFILE=ci forge snapshot --check
 
 # HelperConfig reads PRIVATE_KEY and optional dev settings from .env.
+# Make preserves quotes in included values; export normalized credentials only for deploy.
 # FLAGS can supply network-specific options such as --legacy or --verify.
+deploy: export RPC_URL_NORMALIZED := $(patsubst "%",%,$(strip $(RPC_URL)))
+deploy: export PRIVATE_KEY_NORMALIZED := $(patsubst "%",%,$(strip $(PRIVATE_KEY)))
 deploy:
 	@test -n "$$RPC_URL_NORMALIZED" || { echo "Set RPC_URL in .env or pass RPC_URL=... to make."; exit 1; }
 	@test -n "$$PRIVATE_KEY_NORMALIZED" || { echo "Set PRIVATE_KEY in .env or pass PRIVATE_KEY=... to make."; exit 1; }
