@@ -251,6 +251,7 @@ Follow Conventional Commits:
 - Include a detailed description of changes, motivation, security impact, and gas changes.
 - Ensure all CI workflows pass:
   - `npm run sol-check-all` (Solidity formatting)
+  - `npm run sol-lint` (Solidity linting)
   - `forge build --sizes` (Contract compilation & size limits)
   - `forge test -vvv` (Test suite execution)
   - `slither` (Static analysis)
