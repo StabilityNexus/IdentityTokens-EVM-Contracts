@@ -1,35 +1,80 @@
+.DEFAULT_GOAL := help
+
 -include .env
 
-.PHONY: all test clean deploy install update build remove
+.PHONY: help setup env install build test clean fmt fmt-check lint coverage gas-check deploy deploy-anvil
 
-# Default target: Clean, remove modules, install, update, and build
-all: clean remove install update build
+help:
+	@echo "Commands:"
+	@echo "  make setup        Install pinned project dependencies"
+	@echo "  make env          Create .env from .env.example if absent"
+	@echo "  make install      Alias for setup"
+	@echo "  make build        Compile contracts"
+	@echo "  make test         Run tests"
+	@echo "  make clean        Remove build artifacts"
+	@echo "  make fmt          Format Solidity files with Prettier"
+	@echo "  make fmt-check    Check Solidity formatting"
+	@echo "  make lint         Run Solhint and Foundry lint"
+	@echo "  make coverage     Generate a test coverage summary"
+	@echo "  make gas-check    Check the committed gas snapshot"
+	@echo "  make deploy-anvil Deploy to a running local Anvil node"
+	@echo "  make deploy       Deploy using RPC_URL and PRIVATE_KEY from .env"
 
-# Clean the build artifacts
-clean:; forge clean
+# Restore recorded versions without upgrading dependencies.
+setup:
+	@command -v forge >/dev/null 2>&1 || { echo "Foundry is required. Install it from https://getfoundry.sh/ before make setup."; exit 1; }
+	npm ci
+	git submodule update --init --recursive
 
-# Remove git modules (useful for resetting dependencies)
-remove:
-	@echo "Warning: This will remove all git submodules and lib/. Press Ctrl+C to cancel."
-	@read -p "Continue? [y/N] " confirm && [ "$$confirm" = "y" ]
-	rm -rf .gitmodules .git/modules/* lib
-	touch .gitmodules
-	@echo "Modules removed. Run 'git add . && git commit' manually if desired."
+# Copy only when absent so local credentials are preserved.
+env:
+	@test -r .env.example || { echo "Cannot read .env.example" >&2; exit 1; }
+	@umask 077; tmp=$$(mktemp .env.tmp.XXXXXX) || exit 1; \
+	if ! cat .env.example > "$$tmp"; then rm -f "$$tmp"; echo "Could not copy .env.example" >&2; exit 1; fi; \
+	if ln "$$tmp" .env 2>/dev/null; then rm -f "$$tmp"; echo "Created .env from .env.example"; \
+	elif [ -e .env ]; then rm -f "$$tmp"; echo ".env already exists"; \
+	else rm -f "$$tmp"; echo "Could not create .env" >&2; exit 1; fi
 
-# Install OpenZeppelin Contracts
-install:; forge install OpenZeppelin/openzeppelin-contracts
+install: setup
 
-# Update dependencies
-update:; forge update
+build:
+	forge build
 
-# Compile the smart contracts
-build:; forge build
+test:
+	forge test
 
-# Run tests
-test:; forge test
+clean:
+	forge clean
 
-# Deploy to a network (Requires .env file with RPC_URL and PRIVATE_KEY)
-deploy:; forge script script/Deploy.s.sol:Deploy --rpc-url $(RPC_URL) --private-key $(PRIVATE_KEY) --broadcast $(FLAGS)
+fmt:
+	npm run sol-fmt-all
 
-# Deploy to Anvil (Localhost) - No keys needed
-deploy-anvil:; forge script script/Deploy.s.sol:Deploy --rpc-url http://localhost:8545 --private-key 0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80 --broadcast
+fmt-check:
+	npm run sol-check-all
+
+lint:
+	npm run sol-lint
+	forge lint
+
+# Use minimal IR optimization to avoid stack-too-deep errors during coverage.
+coverage:
+	forge coverage --ir-minimum
+
+# Match the CI profile used to generate the committed baseline.
+gas-check:
+	forge --version
+	FOUNDRY_PROFILE=ci forge snapshot --check
+
+# HelperConfig reads PRIVATE_KEY and optional dev settings from .env.
+# Make preserves quotes in included values; export normalized credentials only for deploy.
+# FLAGS can supply network-specific options such as --legacy or --verify.
+deploy: export RPC_URL_NORMALIZED := $(patsubst "%",%,$(strip $(RPC_URL)))
+deploy: export PRIVATE_KEY := $(patsubst "%",%,$(strip $(PRIVATE_KEY)))
+deploy:
+	@test -n "$$RPC_URL_NORMALIZED" || { echo "Set RPC_URL in .env or pass RPC_URL=... to make."; exit 1; }
+	@test -n "$$PRIVATE_KEY" || { echo "Set PRIVATE_KEY in .env or pass PRIVATE_KEY=... to make."; exit 1; }
+	forge script script/Deploy.s.sol:Deploy --rpc-url "$$RPC_URL_NORMALIZED" --broadcast $(FLAGS)
+
+# HelperConfig supplies the public Anvil test key on chain 31337.
+deploy-anvil:
+	forge script script/Deploy.s.sol:Deploy --rpc-url http://127.0.0.1:8545 --broadcast

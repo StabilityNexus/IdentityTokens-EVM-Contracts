@@ -41,44 +41,27 @@ IdentityTokens-EVM is a decentralized identity protocol on EVM-compatible blockc
 ## 2. Setup & Environment
 
 ### Tool Requirements & Versions
-- **Node.js**: `>= 18.0.0` (used for Prettier formatting and Solhint linting)
+- **Node.js**: `>= 18.0.0` (used for Prettier formatting)
 - **Foundry Toolchain**: `forge`, `cast`, `anvil` (installed via `foundryup`)
 - **Solidity Compiler (`solc`)**: `0.8.24` (configured in [`foundry.toml`](/contracts/foundry.toml))
 - **Package Managers**: `npm` (Node dependencies) & `git submodules` (Foundry libraries in `lib/`)
 
 ### Installation Steps
 
-1. **Install Node.js dependencies:**
-   ```bash
-   npm install
-   ```
-
-2. **Install Foundry (if not already present):**
+1. **Install Foundry (if needed):**
    ```bash
    curl -L https://foundry.paradigm.xyz | bash
    foundryup
    ```
 
-3. **Install Smart Contract Dependencies (OpenZeppelin & Forge Std):**
+2. **Restore pinned dependencies:**
    ```bash
-   forge install OpenZeppelin/openzeppelin-contracts
-   forge install foundry-rs/forge-std
+   make setup
    ```
-   *Or run `make install` / `make all`.*
+   This uses `npm ci` and the submodule commits recorded by Git. Run `make env` only when you need a local `.env` template for a live or testnet deployment.
 
 ### Environment Variables (`.env`)
-Create a `.env` file in the project root with the following variables:
-
-```env
-PRIVATE_KEY=0x...                     # Deployment private key
-RPC_URL=https://...                   # Network RPC URL (e.g. Sepolia or mainnet)
-SEPOLIA_RPC_URL=https://...           # Sepolia RPC URL
-IDENTITY_SYSTEM_ADDRESS=0x...         # Address of deployed IdentitySystem contract
-PROFILE_SYSTEM_ADDRESS=0x...          # Address of deployed ProfileSystem contract
-DEV=0x...                             # Optional: dev role (default: AOSSIE wallet)
-DEV_FEE_RECEIVER=0x...                # Optional: where withdrawn donations go (default: AOSSIE wallet)
-DEV_FEE=100                           # Optional: donation as a percent of the gas fee, at most 5000 (default: 100)
-```
+Local build, test, and Anvil deployment need no `.env`. For testnet or live deployment, run `make env`, then set `RPC_URL` and `PRIVATE_KEY` in the copied file. Optional `DEV`, `DEV_FEE_RECEIVER`, and `DEV_FEE` values and their defaults are documented in `.env.example`. Keep comments on separate lines because Make includes `.env`.
 
 ---
 
@@ -148,9 +131,9 @@ DEV_FEE=100                           # Optional: donation as a percent of the g
   npm run sol-check-all
   ```
 
-- **Run Solhint linter (CI check):**
+- **Run Solhint (CI gate) and Foundry lint:**
   ```bash
-  npm run sol-lint
+  make lint
   ```
 
 - **Run Slither static analysis:**
@@ -254,6 +237,7 @@ Follow Conventional Commits:
   - `npm run sol-lint` (Solidity linting)
   - `forge build --sizes` (Contract compilation & size limits)
   - `forge test -vvv` (Test suite execution)
+  - `make gas-check` (Exact gas snapshot check; Foundry v1.11.0)
   - `slither` (Static analysis)
 
 ---
@@ -285,9 +269,10 @@ Follow Conventional Commits:
 | :--- | :--- | :--- |
 | **Solidity** | Smart Contract Programming Language | `^0.8.24` |
 | **OpenZeppelin Contracts** | ERC-721 base implementations & security standards | `v5.5.0`, pinned Foundry submodule only ([`lib/openzeppelin-contracts`](/contracts/lib/openzeppelin-contracts)); not an npm dependency |
-| **Forge Standard Library** | Testing framework & cheatcodes (`forge-std`) | `v1.9.6` ([`lib/forge-std`](/contracts/lib/forge-std)) |
+| **Forge Standard Library** | Testing framework & cheatcodes (`forge-std`) | `v1.14.0` ([`lib/forge-std`](/contracts/lib/forge-std)) |
 | **Prettier & Plugin Solidity**| Code formatting | `prettier ^3.8.1`, `prettier-plugin-solidity ^2.2.1` |
-| **Solhint** | Solidity linting | `solhint ^5.2.0` with `.solhint.json` (`solhint:recommended`) |
+| **Solhint** | Solidity linting enforced in CI | `solhint ^5.2.0` |
+| **Foundry lint** | Additional Solidity linting | `forge lint` |
 | **Slither** | Static security analyzer | `crytic/slither-action@v0.3.0` |
 
 ---

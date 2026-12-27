@@ -111,22 +111,6 @@ Examples:
 
 # 🛠 3. Project Setup
 
-## 📦 Install Node Dependencies
-
-```
-npm install
-```
-
-This installs:
-
--   Prettier
--   Prettier Solidity plugin
--   Solhint (Solidity linting)
-
-OpenZeppelin Contracts is supplied by the pinned Foundry submodule in `lib/openzeppelin-contracts`, not by npm.
-
----
-
 ## 🧱 Install Foundry (If Not Installed)
 
 ```
@@ -136,12 +120,13 @@ foundryup
 
 ---
 
-## 📚 Install Solidity Libraries (if required)
+## 📚 Install Pinned Project Dependencies
 
 ```
-forge install OpenZeppelin/openzeppelin-contracts
-forge install foundry-rs/forge-std
+make setup
 ```
+
+This installs npm packages from the lockfile and checks out the recorded Solidity submodules.
 
 ---
 

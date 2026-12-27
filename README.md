@@ -69,7 +69,8 @@
     - OpenZeppelin Contracts v5.5.0
 - **Static Analysis & Linting:**
     - Slither (security analysis)
-    - Solhint (linting & style enforcement)
+    - Solhint (CI Solidity linting)
+    - Foundry lint (additional Solidity linting)
     - Prettier Plugin Solidity (code formatting)
 
 ### 🌐 Frontend & Web3 Integration
@@ -114,6 +115,7 @@ To build, test, and deploy the smart contracts, ensure the following tools are i
 - **Node.js (v18 or higher)** – Required for managing dependencies and running formatting/linting tools.
 - **Foundry** – Primary development framework for compiling, testing, and deploying smart contracts.
 - **Git** – Required for cloning the repository and managing submodules.
+- **GNU Make** – Runs the development commands defined in the Makefile.
 - **Web3 Wallet (e.g., MetaMask)** – For interacting with deployed contracts on local or live networks.
 
 ## Installation
@@ -129,65 +131,115 @@ cd IdentityTokens-EVM-Contracts
 
 ### 2. Install Dependencies
 
-The project requires both Node.js packages for styling/linting and Foundry for smart contract logic:
-
-Install Node.js Tools (Prettier, Solhint):
-
-```Bash
-npm install
-```
+Install Foundry if it is not already available:
 
 ```bash
-#### Install Foundry (if not installed)
 curl -L https://foundry.paradigm.xyz | bash
 foundryup
 ```
 
+Open a new terminal if needed so `forge`, `cast`, and `anvil` are on your PATH. Then run:
+
 ```bash
-# Install OpenZeppelin for Foundry
-forge install OpenZeppelin/openzeppelin-contracts
-forge install foundry-rs/forge-std
+make setup
 ```
+
+This runs `npm ci` to install the versions in `package-lock.json`, followed by
+`git submodule update --init --recursive` to restore OpenZeppelin and Forge Std at the commits recorded by the repository.
+Setup does not upgrade dependencies.
 
 ### 3. Build and Test
 
-Ensure everything is configured correctly by compiling the contracts and running the automated test suite:
-
-#### Compile Contracts
-
 ```bash
-forge build
+make build
+make test
 ```
 
-#### Run Tests
+Foundry uses Solidity 0.8.24 as configured in `foundry.toml` and downloads the compiler if needed.
+Tests run in Foundry's temporary EVM; they do not require Anvil or a wallet.
+You can also run the suite with `npm test` and forward Foundry options:
 
 ```bash
-forge test
+npm test -- --match-contract RootIdentityTest
 ```
 
-#### Run Tests with Gas Report
+Run `make` or `make help` to list the available commands:
 
-```bash
-forge test --gas-report
-```
+| Command          | Purpose                                                      |
+| ---------------- | ------------------------------------------------------------ |
+| `make fmt`       | Format Solidity files with Prettier                          |
+| `make fmt-check` | Check Solidity formatting without changing files             |
+| `make lint`      | Run Solhint (CI gate) and Foundry lint                       |
+| `make coverage`  | Run tests and print a coverage summary                       |
+| `make gas-check` | Check the committed gas snapshot with the CI profile         |
+| `make env`       | Copy `.env.example` to `.env` when absent                    |
+| `make clean`     | Remove generated Foundry build artifacts and compiler caches |
 
-#### Run Tests with Verbose Output
-
-```bash
-forge test -vvvv
-```
-
-#### Check Contract Sizes
+For additional build and test reports:
 
 ```bash
 forge build --sizes
+forge test --gas-report
+forge test -vvvv
 ```
 
-#### Clean Build Artifacts
+#### Gas Snapshot Checks
+
+CI checks gas usage against the committed `.gas-snapshot`. Use the same CI profile locally so the fuzz run count
+and gas measurement settings match. The committed baseline was generated with Foundry v1.11.0; use that version
+when running this exact check locally:
 
 ```bash
-forge clean
+make gas-check
 ```
+
+The check fails on any difference, including gas decreases and tests missing from the baseline. When a change is intentional,
+regenerate the baseline, review its diff, and commit it with the change:
+
+```bash
+FOUNDRY_PROFILE=ci forge snapshot
+git diff -- .gas-snapshot
+```
+
+### 4. Deploy Locally
+
+Start Anvil in one terminal:
+
+```bash
+anvil --host 127.0.0.1 --chain-id 31337
+```
+
+In a second terminal, from the repository root:
+
+```bash
+make deploy-anvil
+```
+
+The deployment script uses Anvil's public test accounts and prints the deployed contract addresses.
+No `.env` file is needed for local development. These accounts are for local testing only.
+Restarting Anvil without saved state resets the local chain; deploy again afterward.
+
+### 5. Configure Testnet or Live Deployment
+
+Copy the environment template:
+
+```bash
+make env
+```
+
+Set `RPC_URL` to the target network's RPC endpoint and `PRIVATE_KEY` to the deployment account's key.
+Keep `.env` private; it is ignored by Git. The optional `DEV` and `DEV_FEE_RECEIVER` settings default to the
+AOSSIE wallet. `DEV_FEE` defaults to 100 (a suggested donation equal to the transaction gas fee), with a maximum of 5000.
+Leave optional settings commented out to keep their defaults.
+
+After checking the target network and deployment account, deploy with:
+
+```bash
+make deploy
+```
+
+This broadcasts transactions to the configured network. Extra Foundry options can be supplied through `FLAGS`,
+for example `make deploy FLAGS="--legacy"` for a network that requires legacy transactions.
 
 ## We appreciate your feedback and contributions!
 
