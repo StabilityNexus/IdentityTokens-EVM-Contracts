@@ -29,9 +29,11 @@ setup:
 # Copy only when absent so local credentials are preserved.
 env:
 	@test -r .env.example || { echo "Cannot read .env.example" >&2; exit 1; }
-	@umask 077; if (set -C; cat .env.example > .env) 2>/dev/null; then echo "Created .env from .env.example"; \
-	elif [ -e .env ]; then echo ".env already exists"; \
-	else echo "Could not create .env from .env.example" >&2; exit 1; fi
+	@umask 077; tmp=$$(mktemp .env.tmp.XXXXXX) || exit 1; \
+	if ! cat .env.example > "$$tmp"; then rm -f "$$tmp"; echo "Could not copy .env.example" >&2; exit 1; fi; \
+	if ln "$$tmp" .env 2>/dev/null; then rm -f "$$tmp"; echo "Created .env from .env.example"; \
+	elif [ -e .env ]; then rm -f "$$tmp"; echo ".env already exists"; \
+	else rm -f "$$tmp"; echo "Could not create .env" >&2; exit 1; fi
 
 install: setup
 
