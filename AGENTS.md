@@ -148,9 +148,9 @@ DEV_FEE=100                           # Optional: donation as a percent of the g
   npm run sol-check-all
   ```
 
-- **Run Solhint linter:**
+- **Run Solhint linter (CI check):**
   ```bash
-  npx solhint "src/**/*.sol"
+  npm run sol-lint
   ```
 
 - **Run Slither static analysis:**
@@ -184,8 +184,8 @@ DEV_FEE=100                           # Optional: donation as a percent of the g
 
 ### Formatting Standards
 - **Compiler Version**: Fixed to `pragma solidity ^0.8.24;`
-- **Formatter**: Prettier with `prettier-plugin-solidity`
-- **Line Length**: `120` characters ([`foundry.toml`](/contracts/foundry.toml) & [`.prettierrc`](/contracts/.prettierrc))
+- **Formatter**: Prettier with `prettier-plugin-solidity` is the single Solidity formatter; `forge fmt` is not used.
+- **Line Length**: `120` characters ([`.prettierrc`](/contracts/.prettierrc))
 - **Indentation**: 4 spaces, no tabs (`useTabs: false`)
 - **Quotes**: Double quotes (`"`)
 
@@ -260,7 +260,7 @@ Follow Conventional Commits:
 ## 7. Do's and Don'ts (Gotchas & Security)
 
 ### DO's
-- **DO** run `npm run sol-fmt-all` before pushing code.
+- **DO** run `npm run sol-fmt-all` and `npm run sol-lint` before pushing code.
 - **DO** write unit and revert tests for any modified or new contract logic.
 - **DO** document all external/public functions using standard NatSpec comments (`@notice`, `@param`, `@return`).
 - **DO** enforce strict username rules: 3–32 chars, restricted to lowercase `a-z`, `0-9`, `.`, `_`.
@@ -283,10 +283,10 @@ Follow Conventional Commits:
 | Dependency | Purpose | Version / Source |
 | :--- | :--- | :--- |
 | **Solidity** | Smart Contract Programming Language | `^0.8.24` |
-| **OpenZeppelin Contracts** | ERC-721 base implementations & security standards | `^5.0.0` ([`lib/openzeppelin-contracts`](/contracts/lib/openzeppelin-contracts)) |
+| **OpenZeppelin Contracts** | ERC-721 base implementations & security standards | `v5.5.0`, pinned Foundry submodule only ([`lib/openzeppelin-contracts`](/contracts/lib/openzeppelin-contracts)); not an npm dependency |
 | **Forge Standard Library** | Testing framework & cheatcodes (`forge-std`) | `v1.9.6` ([`lib/forge-std`](/contracts/lib/forge-std)) |
 | **Prettier & Plugin Solidity**| Code formatting | `prettier ^3.8.1`, `prettier-plugin-solidity ^2.2.1` |
-| **Solhint** | Solidity linting | `solhint:recommended` |
+| **Solhint** | Solidity linting | `solhint ^5.2.0` with `.solhint.json` (`solhint:recommended`) |
 | **Slither** | Static security analyzer | `crytic/slither-action@v0.3.0` |
 
 ---

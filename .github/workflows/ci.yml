@@ -27,6 +27,9 @@ jobs:
             - name: Prettier check (Solidity)
               run: npm run sol-check-all
 
+            - name: Solhint lint (Solidity)
+              run: npm run sol-lint
+
             - name: Install Foundry
               uses: foundry-rs/foundry-toolchain@v1
 
