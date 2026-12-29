@@ -17,6 +17,7 @@ contract ProfileTransferTest is BaseTest {
     function test_TransferToken_ProfileOnlyOffers() public {
         uint256 profileId = _profile(alice, "alice");
 
+        _root(bob, "Bob");
         vm.expectEmit(true, true, true, true, address(identitySystem));
         emit Events.ProfileTransferOffered(profileId, alice, bob);
         _offer(profileId, alice, bob);
@@ -46,8 +47,10 @@ contract ProfileTransferTest is BaseTest {
 
     function test_TransferToken_ProfileNewOfferReplacesOld() public {
         uint256 profileId = _profile(alice, "alice");
+        _root(bob, "Bob");
         _offer(profileId, alice, bob);
 
+        _root(charlie, "Charlie");
         vm.expectEmit(true, true, true, true, address(identitySystem));
         emit Events.ProfileTransferCancelled(profileId, alice, bob);
         vm.expectEmit(true, true, true, true, address(identitySystem));
@@ -65,6 +68,21 @@ contract ProfileTransferTest is BaseTest {
         assertEq(identitySystem.ownerOf(profileId), charlie);
     }
 
+    function test_RevertIf_TransferToken_ProfileRecipientHasNoRoot() public {
+        uint256 profileId = _profile(alice, "alice");
+
+        vm.prank(alice);
+        vm.expectRevert(Errors.RecipientHasNoRoot.selector);
+        identitySystem.transferToken(profileId, bob);
+
+        assertEq(identitySystem.pendingProfileTransfer(profileId), address(0));
+        assertEq(identitySystem.ownerOf(profileId), alice);
+
+        _root(bob, "Bob");
+        _offer(profileId, alice, bob);
+        assertEq(identitySystem.pendingProfileTransfer(profileId), bob);
+    }
+
     function test_RevertIf_TransferToken_RecipientHasProfile() public {
         uint256 profileId = _profile(alice, "alice");
         _profile(bob, "bob");
@@ -78,6 +96,7 @@ contract ProfileTransferTest is BaseTest {
 
     function test_AcceptProfileTransfer() public {
         uint256 profileId = _profile(alice, "alice");
+        _root(bob, "Bob");
         _offer(profileId, alice, bob);
 
         vm.expectEmit(true, true, true, true, address(identitySystem));
@@ -101,6 +120,7 @@ contract ProfileTransferTest is BaseTest {
 
     function test_RevertIf_AcceptProfileTransfer_NotRecipient() public {
         uint256 profileId = _profile(alice, "alice");
+        _root(bob, "Bob");
         _offer(profileId, alice, bob);
 
         vm.prank(charlie);
@@ -122,8 +142,10 @@ contract ProfileTransferTest is BaseTest {
 
     function test_RevertIf_AcceptProfileTransfer_RecipientHasProfile() public {
         uint256 profileId = _profile(alice, "alice");
+        _root(bob, "Bob");
         _offer(profileId, alice, bob);
-        _profile(bob, "bob"); // Bob made his own while the offer was pending
+        vm.prank(bob);
+        profileSystem.createProfile(_meta("Bob", "bob"), _noLinks()); // Bob made his own while the offer was pending
 
         vm.prank(bob);
         vm.expectRevert(Errors.RecipientAlreadyHasProfile.selector);
@@ -132,6 +154,7 @@ contract ProfileTransferTest is BaseTest {
 
     function test_RevertIf_CreateProfile_AfterTransfer() public {
         uint256 profileId = _profile(alice, "alice");
+        _root(bob, "Bob");
         _offer(profileId, alice, bob);
         vm.prank(bob);
         identitySystem.acceptProfileTransfer(profileId);
@@ -151,6 +174,7 @@ contract ProfileTransferTest is BaseTest {
 
     function test_CancelProfileTransfer() public {
         uint256 profileId = _profile(alice, "alice");
+        _root(bob, "Bob");
         _offer(profileId, alice, bob);
 
         vm.expectEmit(true, true, true, true, address(identitySystem));
@@ -167,6 +191,7 @@ contract ProfileTransferTest is BaseTest {
 
     function test_RevertIf_CancelProfileTransfer_NotHolder() public {
         uint256 profileId = _profile(alice, "alice");
+        _root(bob, "Bob");
         _offer(profileId, alice, bob);
 
         vm.prank(bob);
@@ -186,6 +211,7 @@ contract ProfileTransferTest is BaseTest {
 
     function test_BurnToken_ProfileClearsOffer() public {
         uint256 profileId = _profile(alice, "alice");
+        _root(bob, "Bob");
         _offer(profileId, alice, bob);
 
         vm.expectEmit(true, true, true, true, address(identitySystem));

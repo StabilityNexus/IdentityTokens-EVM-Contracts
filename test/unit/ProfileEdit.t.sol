@@ -115,6 +115,7 @@ contract ProfileEditTest is BaseTest {
 
     function test_UpdateProfile_AfterTransfer() public {
         uint256 profileId = _profile(alice, "alice");
+        _root(bob, "Bob");
         vm.prank(alice);
         identitySystem.transferToken(profileId, bob);
         vm.prank(bob);
