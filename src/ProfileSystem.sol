@@ -100,6 +100,10 @@ contract ProfileSystem {
 
     // Profile Burn Cleanup (called by IdentitySystem when a profile token is burned)
 
+    /**
+     * @notice Clears a burned profile's data and frees its username. Only IdentitySystem can call this.
+     * @param tokenId The burned profile token.
+     */
     function cleanupBurnedProfile(uint256 tokenId) external {
         if (msg.sender != address(identitySystem)) revert Errors.OnlyIdentitySystem();
 
@@ -121,6 +125,10 @@ contract ProfileSystem {
 
     // Dev Fee (settings live in IdentitySystem, which withdraws through here)
 
+    /**
+     * @notice Sends all donations held in this contract to one address. Only IdentitySystem can call this.
+     * @param to The address that receives the donations.
+     */
     function sweepDevFees(address to) external {
         if (msg.sender != address(identitySystem)) revert Errors.OnlyIdentitySystem();
 
@@ -130,6 +138,11 @@ contract ProfileSystem {
 
     // View Functions
 
+    /**
+     * @notice Gets the details of a profile. Use getLinks to read its custom links.
+     * @param tokenId The profile token id.
+     * @return The profile details, or empty fields if the profile doesn't exist.
+     */
     function getProfile(uint256 tokenId) external view returns (DataTypes.ProfileMetadata memory) {
         return profiles[tokenId];
     }

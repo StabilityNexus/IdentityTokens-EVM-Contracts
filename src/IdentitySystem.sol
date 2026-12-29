@@ -78,6 +78,10 @@ contract IdentitySystem is ERC721, DevFeeModule, AttestationModule, FlagModule {
         _;
     }
 
+    /**
+     * @notice Links the ProfileSystem contract. Only the admin can do this, and only once.
+     * @param _profileSystem Address of the ProfileSystem contract.
+     */
     function setProfileSystem(address _profileSystem) external onlyAdmin {
         if (_profileSystem == address(0)) revert Errors.ZeroAddress();
         if (profileSystem != address(0)) revert Errors.ProfileSystemAlreadySet();
@@ -85,7 +89,9 @@ contract IdentitySystem is ERC721, DevFeeModule, AttestationModule, FlagModule {
         emit Events.ProfileSystemSet(_profileSystem);
     }
 
-    // Sends the donations held here and in ProfileSystem to devFeeReceiver
+    /**
+     * @notice Sends all donations held here and in ProfileSystem to devFeeReceiver. Only the dev can call this.
+     */
     function withdrawDevFees() external onlyDev {
         uint256 own = address(this).balance;
         uint256 profileShare = profileSystem == address(0) ? 0 : profileSystem.balance;
@@ -98,6 +104,11 @@ contract IdentitySystem is ERC721, DevFeeModule, AttestationModule, FlagModule {
 
     // Root Identity
 
+    /**
+     * @notice Creates your root identity. Each wallet can have only one, and it can't be transferred.
+     * @param displayName The name shown for your identity.
+     * @return The id of your new root identity.
+     */
     function createRootIdentity(string calldata displayName) external payable returns (uint256) {
         if (ownerToRootId[msg.sender] != 0) revert Errors.AlreadyHasRoot();
 
@@ -120,6 +131,11 @@ contract IdentitySystem is ERC721, DevFeeModule, AttestationModule, FlagModule {
 
     // Profile Token Minting (called by ProfileSystem)
 
+    /**
+     * @notice Mints a profile token for a wallet. Only ProfileSystem can call this.
+     * @param to The wallet getting the token. It needs an active root identity and no current profile.
+     * @return The id of the new profile token.
+     */
     function mintProfileToken(address to) external returns (uint256) {
         if (msg.sender != profileSystem) revert Errors.OnlyProfileSystem();
         if (hasProfile[to]) revert Errors.RecipientAlreadyHasProfile();
@@ -162,6 +178,15 @@ contract IdentitySystem is ERC721, DevFeeModule, AttestationModule, FlagModule {
 
     // Token
 
+    /**
+     * @notice Creates a transferable token under your root identity. You need an active root identity first.
+     * @param tokenName Name of the token, like "GitHub".
+     * @param tokenType Category of the token, like "social".
+     * @param tokenValue The data stored in the token, like a link, given as bytes.
+     * @param about A short description of the token.
+     * @param validUntil Unix timestamp when the token expires. Must be in the future, or 0 for no expiry.
+     * @return The id of the new token.
+     */
     function createToken(
         string calldata tokenName,
         string calldata tokenType,
@@ -262,6 +287,11 @@ contract IdentitySystem is ERC721, DevFeeModule, AttestationModule, FlagModule {
         emit Events.ProfileTransferCancelled(tokenId, msg.sender, recipient);
     }
 
+    /**
+     * @notice Deletes a token you hold. Burning a profile also frees its username and cancels any pending offer,
+     *         but the wallet that created the profile can never create another one.
+     * @param tokenId The token to burn. Root identities can't be burned.
+     */
     function burnToken(uint256 tokenId) external payable {
         if (ownerOf(tokenId) != msg.sender) revert Errors.NotHolder();
         if (tokenTypeOf(tokenId) == DataTypes.TokenType.ROOT) revert Errors.NotToken();
@@ -452,14 +482,22 @@ contract IdentitySystem is ERC721, DevFeeModule, AttestationModule, FlagModule {
 
     // View Functions
 
-    /// @notice Type encoded in the id; does not check that the token exists.
+    /**
+     * @notice Tells you the type of a token from its id. It doesn't check if the token exists.
+     * @param id The token id to check.
+     * @return ROOT, SUB or PROFILE.
+     */
     function tokenTypeOf(uint256 id) public pure returns (DataTypes.TokenType) {
         uint256 tag = id / SERIAL_SPACE;
         if (tag == 0 || tag > 3) revert Errors.InvalidTokenId();
         return DataTypes.TokenType(tag - 1);
     }
 
-    /// @notice e.g. 20901699435 -> "tk-0901699435"
+    /**
+     * @notice Turns a token id into its readable form, like 20901699435 into "tk-0901699435".
+     * @param id The token id to format.
+     * @return The id with an id-, tk- or pf- prefix.
+     */
     function formatTokenId(uint256 id) public pure returns (string memory) {
         DataTypes.TokenType t = tokenTypeOf(id);
         bytes memory out = bytes(
@@ -476,7 +514,12 @@ contract IdentitySystem is ERC721, DevFeeModule, AttestationModule, FlagModule {
         return string(out);
     }
 
-    /// @notice Wallet label, e.g. "DIT Profile pf-2463525193". No user strings, so no JSON escaping.
+    /**
+     * @notice Gives wallets a label for the token, like "DIT Profile pf-2463525193".
+     * @dev Uses no user-provided text, so the JSON needs no escaping.
+     * @param tokenId The token to look up. It must exist.
+     * @return A data URI with the token's label as base64 JSON.
+     */
     function tokenURI(uint256 tokenId) public view override returns (string memory) {
         _requireOwned(tokenId);
         DataTypes.TokenType t = tokenTypeOf(tokenId);
@@ -489,14 +532,33 @@ contract IdentitySystem is ERC721, DevFeeModule, AttestationModule, FlagModule {
         return string.concat("data:application/json;base64,", Base64.encode(json));
     }
 
+    /**
+     * @notice Lists the tokens created under a root identity, even if someone else holds them now.
+     * @param rootId The root identity to look up.
+     * @return Ids of its tokens and profile tokens that haven't been burned.
+     */
     function getTokensForRoot(uint256 rootId) external view returns (uint256[] memory) {
         return rootToTokenIds[rootId];
     }
 
+    /**
+     * @notice Lists the tokens a wallet currently holds.
+     * @param wallet The wallet address to look up.
+     * @return Ids of its tokens and profile token. The root identity isn't included.
+     */
     function getWalletTokens(address wallet) external view returns (uint256[] memory) {
         return walletTokens[wallet];
     }
 
+    /**
+     * @notice Lists the attestations on a token one page at a time, along with each attester's name.
+     * @param tokenId The token to look up.
+     * @param activeOnly Set to true to skip revoked and expired attestations.
+     * @param offset How many matching attestations to skip.
+     * @param limit The most attestations to return.
+     * @return page The attestations in this page with each attester's display name.
+     * @return total Total number of matching attestations.
+     */
     function getAttestersDetailed(
         uint256 tokenId,
         bool activeOnly,
@@ -527,6 +589,11 @@ contract IdentitySystem is ERC721, DevFeeModule, AttestationModule, FlagModule {
         }
     }
 
+    /**
+     * @notice Finds the profile token a wallet currently holds.
+     * @param wallet The wallet address to look up.
+     * @return The profile token id, or 0 if the wallet has no profile.
+     */
     function getProfileTokenId(address wallet) public view returns (uint256) {
         uint256[] storage ids = walletTokens[wallet];
         for (uint256 i = 0; i < ids.length; i++) {
@@ -535,10 +602,20 @@ contract IdentitySystem is ERC721, DevFeeModule, AttestationModule, FlagModule {
         return 0;
     }
 
+    /**
+     * @notice Shows everyone who has held a token.
+     * @param tokenId The token to look up.
+     * @return The holders in order, starting with the first one. Empty for root identities and unknown ids.
+     */
     function getTransferHistory(uint256 tokenId) external view returns (address[] memory) {
         return transferHistory[tokenId];
     }
 
+    /**
+     * @notice Gets the details of a root identity.
+     * @param rootId The root identity to look up.
+     * @return Its wallet, name, creation time, active status and how many unburned tokens came from it.
+     */
     function getRootIdentityView(uint256 rootId) external view returns (DataTypes.RootIdentityView memory) {
         DataTypes.RootIdentity storage r = rootIdentities[rootId];
         return

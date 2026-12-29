@@ -27,6 +27,11 @@ abstract contract AttestationModule {
 
     // External Functions
 
+    /**
+     * @notice Vouches for someone else's token for a limited time. You need a root identity to do this.
+     * @param tokenId The token to attest. You can't attest a token you created or currently hold.
+     * @param duration How long it lasts, in seconds. Must be above 0 and is cut short if the token expires first.
+     */
     function attestToken(uint256 tokenId, uint256 duration) external payable {
         uint256 attesterRootId = _getCallerRootId();
         if (attesterRootId == 0) revert Errors.NoRootIdentity();
@@ -78,6 +83,10 @@ abstract contract AttestationModule {
         emit Events.AttestationGiven(attesterRootId, tokenId, expiresAt);
     }
 
+    /**
+     * @notice Takes back your active attestation on a token.
+     * @param tokenId The token you attested.
+     */
     function revokeAttestation(uint256 tokenId) external payable {
         uint256 attesterRootId = _getCallerRootId();
         if (attesterRootId == 0) revert Errors.NoRootIdentity();
@@ -109,10 +118,21 @@ abstract contract AttestationModule {
     }
 
     // View Functions
+
+    /**
+     * @notice Lists every attestation ever given to a token.
+     * @param tokenId The token to look up.
+     * @return All attestations, including revoked and expired ones.
+     */
     function getAttestations(uint256 tokenId) external view returns (DataTypes.Attestation[] memory) {
         return _attestations[tokenId];
     }
 
+    /**
+     * @notice Lists the attestations on a token that are still active.
+     * @param tokenId The token to look up.
+     * @return Attestations that are neither revoked nor expired. These remain even after the token is burned.
+     */
     function getActiveAttestations(uint256 tokenId) external view returns (DataTypes.Attestation[] memory) {
         DataTypes.Attestation[] storage all = _attestations[tokenId];
 
@@ -133,6 +153,11 @@ abstract contract AttestationModule {
         return result;
     }
 
+    /**
+     * @notice Counts the attestations on a token that are still active.
+     * @param tokenId The token to look up.
+     * @return Count of attestations that are neither revoked nor expired, even if the token is burned.
+     */
     function getActiveAttestationCount(uint256 tokenId) external view returns (uint256) {
         DataTypes.Attestation[] storage all = _attestations[tokenId];
         uint256 activeCount = 0;
@@ -144,6 +169,11 @@ abstract contract AttestationModule {
         return activeCount;
     }
 
+    /**
+     * @notice Lists the tokens a root identity is currently vouching for.
+     * @param attesterRootId The root identity of the attester.
+     * @return tokenIds Ids of unburned tokens where this attester has an active attestation.
+     */
     function getAttestationsByAttester(uint256 attesterRootId) external view returns (uint256[] memory tokenIds) {
         uint256[] storage allIds = _attesterTokenIds[attesterRootId];
 
@@ -159,6 +189,14 @@ abstract contract AttestationModule {
         }
     }
 
+    /**
+     * @notice Lists the attestations on a token one page at a time, including revoked and expired ones.
+     * @param tokenId The token to look up.
+     * @param offset How many attestations to skip.
+     * @param limit The most attestations to return.
+     * @return page The attestations in this page.
+     * @return total Total number of attestations on the token.
+     */
     function getAttestationsPaged(
         uint256 tokenId,
         uint256 offset,
@@ -178,6 +216,12 @@ abstract contract AttestationModule {
         }
     }
 
+    /**
+     * @notice Checks if a root identity is currently vouching for a token.
+     * @param attesterRootId The root identity of the attester.
+     * @param tokenId The token to check.
+     * @return True if the attestation is active and the token hasn't been burned.
+     */
     function hasAttested(uint256 attesterRootId, uint256 tokenId) external view returns (bool) {
         return _hasLiveAttestation(attesterRootId, tokenId);
     }
