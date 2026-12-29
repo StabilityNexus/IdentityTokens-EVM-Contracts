@@ -30,6 +30,6 @@ jobs:
                     exit 1
                   fi
                   if ! make gas-check; then
-                    echo "::error::Gas snapshot check failed. Review the output above. To regenerate the baseline, run: FOUNDRY_PROFILE=ci forge snapshot"
+                    echo "::error::Gas snapshot check failed. Review the output above. To regenerate the baseline, run: FOUNDRY_PROFILE=ci forge snapshot --no-match-test test_Fuzz"
                     exit 1
                   fi

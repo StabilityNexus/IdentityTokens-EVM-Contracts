@@ -148,6 +148,30 @@ contract DevFeeTest is Test {
         assertEq(address(identitySystem).balance, value);
     }
 
+    function test_Fuzz_ProfileAndAttestationDonationsStayInTheirContracts(
+        uint96 profileValue,
+        uint96 attestValue
+    ) public {
+        vm.prank(alice);
+        identitySystem.createRootIdentity("alice");
+        vm.prank(bob);
+        identitySystem.createRootIdentity("bob");
+        vm.prank(alice);
+        uint256 tokenId = identitySystem.createToken("Degree", "education", "", "", 0);
+        vm.deal(alice, profileValue);
+        vm.deal(bob, attestValue);
+
+        vm.prank(alice);
+        uint256 profileId = profileSystem.createProfile{ value: profileValue }(_meta("alice"), _noLinks());
+        vm.prank(bob);
+        identitySystem.attestToken{ value: attestValue }(tokenId, 30 days);
+
+        assertEq(identitySystem.ownerOf(profileId), alice);
+        assertEq(identitySystem.getActiveAttestationCount(tokenId), 1);
+        assertEq(address(profileSystem).balance, profileValue);
+        assertEq(address(identitySystem).balance, attestValue);
+    }
+
     function test_WithdrawDevFees_SweepsBothContracts() public {
         uint256 total = _collectDonations();
 
