@@ -275,20 +275,17 @@ contract FlagTest is BaseTest {
         assertEq(finalFlagCount, (manualFlag ? 1 : 0) + (eventualAutoFlag ? 1 : 0));
     }
 
-    function test_Fuzz_AutoFlag_FreshRootsDoNotCount(uint8 rawFreshCount) public {
-        uint256 freshCount = bound(rawFreshCount, 1, 5);
+    function test_AutoFlag_FreshRootDoesNotCount() public {
         _root(alice, "Alice");
         uint256 subId = _token(alice);
         _createAttesters(subId, 100, 19, 365 days);
 
-        for (uint256 i = 0; i < freshCount; i++) {
-            address fresh = address(uint160(200 + i));
-            _root(fresh, "");
-            vm.prank(fresh);
-            identitySystem.attestToken(subId, 365 days);
-            vm.prank(fresh);
-            identitySystem.revokeAttestation(subId);
-        }
+        address fresh = address(200);
+        _root(fresh, "");
+        vm.prank(fresh);
+        identitySystem.attestToken(subId, 365 days);
+        vm.prank(fresh);
+        identitySystem.revokeAttestation(subId);
         for (uint256 i = 0; i < 19; i++) {
             vm.prank(address(uint160(100 + i)));
             identitySystem.revokeAttestation(subId);

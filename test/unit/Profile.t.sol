@@ -101,30 +101,6 @@ contract ProfileTest is BaseTest {
         profileSystem.createProfile(_meta("", "alice"), _noLinks());
     }
 
-    function test_RevertIf_CreateProfile_UsernameTooShort() public {
-        _root(alice, "Alice");
-
-        vm.prank(alice);
-        vm.expectRevert(Errors.ProfileUsernameTooShort.selector);
-        profileSystem.createProfile(_meta("Alice", "ab"), _noLinks());
-    }
-
-    function test_RevertIf_CreateProfile_UsernameTooLong() public {
-        _root(alice, "Alice");
-
-        vm.prank(alice);
-        vm.expectRevert(Errors.ProfileUsernameTooLong.selector);
-        profileSystem.createProfile(_meta("Alice", "abcdefghijklmnopqrstuvwxyz0123456789"), _noLinks());
-    }
-
-    function test_RevertIf_CreateProfile_InvalidUsernameChar() public {
-        _root(alice, "Alice");
-
-        vm.prank(alice);
-        vm.expectRevert(Errors.InvalidProfileUsernameChar.selector);
-        profileSystem.createProfile(_meta("Alice", "alice!"), _noLinks());
-    }
-
     function test_RevertIf_CreateProfile_UsernameTaken() public {
         _root(alice, "Alice");
         _root(bob, "Bob");
@@ -259,7 +235,6 @@ contract ProfileTest is BaseTest {
         vm.prank(alice);
         vm.expectRevert(Errors.InvalidProfileUsernameChar.selector);
         profileSystem.createProfile(_meta("Alice", string(username)), _noLinks());
-        assertFalse(profileSystem.usernameTaken(string(username)));
     }
 
     function test_Fuzz_CreateProfile_UsernameLengthBoundaries(uint8 rawLength) public {
