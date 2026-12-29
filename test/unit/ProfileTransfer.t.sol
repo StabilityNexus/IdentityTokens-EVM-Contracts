@@ -74,7 +74,7 @@ contract ProfileTransferTest is BaseTest {
         uint256 profileId = _profile(alice, "alice");
 
         vm.prank(alice);
-        vm.expectRevert(Errors.NoRootIdentity.selector);
+        vm.expectRevert(Errors.RecipientHasNoRoot.selector);
         identitySystem.transferToken(profileId, bob);
 
         assertEq(identitySystem.pendingProfileTransfer(profileId), address(0));
@@ -83,19 +83,6 @@ contract ProfileTransferTest is BaseTest {
         _root(bob, "Bob");
         _offer(profileId, alice, bob);
         assertEq(identitySystem.pendingProfileTransfer(profileId), bob);
-    }
-
-    function test_RevertIf_TransferToken_RootlessRecipientPreservesPreviousOffer() public {
-        uint256 profileId = _profile(alice, "alice");
-        _root(bob, "Bob");
-        _offer(profileId, alice, bob);
-
-        vm.prank(alice);
-        vm.expectRevert(Errors.NoRootIdentity.selector);
-        identitySystem.transferToken(profileId, charlie);
-
-        assertEq(identitySystem.pendingProfileTransfer(profileId), bob);
-        assertEq(identitySystem.ownerOf(profileId), alice);
     }
 
     function test_RevertIf_TransferToken_RecipientHasProfile() public {

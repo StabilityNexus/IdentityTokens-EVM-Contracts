@@ -18,6 +18,7 @@ library Errors {
 
     // Profile
     error AlreadyMintedProfile();
+    error RecipientHasNoRoot();
     error RecipientAlreadyHasProfile();
     error ProfileNameRequired();
     error ProfileUsernameRequired();
