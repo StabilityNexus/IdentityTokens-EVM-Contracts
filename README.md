@@ -188,10 +188,9 @@ forge test -vvvv
 
 #### Gas Snapshot Checks
 
-CI checks gas usage against the committed `.gas-snapshot`. Use the same CI profile locally so the fuzz run count
-and gas measurement settings match. The gas check fixes the fuzz seed to keep exact gas values reproducible; normal
-fuzz runs remain unseeded. The committed baseline was generated with Foundry v1.11.0; use that version
-when running this exact check locally:
+CI checks deterministic test gas usage against the committed `.gas-snapshot`. Fuzz tests still run in CI, but
+their gas averages vary between runs, so the exact snapshot check excludes `test_Fuzz` tests. The committed
+baseline was generated with Foundry v1.11.0; use that version when running this check locally:
 
 ```bash
 make gas-check
@@ -201,7 +200,7 @@ The check fails on any difference, including gas decreases and tests missing fro
 regenerate the baseline, review its diff, and commit it with the change:
 
 ```bash
-FOUNDRY_PROFILE=ci forge snapshot --fuzz-seed 0x1
+FOUNDRY_PROFILE=ci forge snapshot --no-match-test test_Fuzz
 git diff -- .gas-snapshot
 ```
 
