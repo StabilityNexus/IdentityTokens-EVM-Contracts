@@ -26,24 +26,38 @@ abstract contract DevFeeModule {
         _;
     }
 
+    /**
+     * @notice Changes the suggested donation that frontends show. Only the dev can call this.
+     * @param newDevFee Percentage of the gas fee, where 100 equals the gas fee. Can't be more than 5000.
+     */
     function setDevFee(uint256 newDevFee) external onlyDev {
         if (newDevFee > MAX_DEV_FEE) revert Errors.DevFeeTooHigh();
         devFee = newDevFee;
         emit Events.DevFeeSet(newDevFee);
     }
 
+    /**
+     * @notice Changes where withdrawn donations go. Only the dev can call this.
+     * @param receiver The address that will receive the donations.
+     */
     function setDevFeeReceiver(address receiver) external onlyDev {
         if (receiver == address(0)) revert Errors.ZeroAddress();
         devFeeReceiver = receiver;
         emit Events.DevFeeReceiverSet(receiver);
     }
 
-    // First step of handing over the dev role; address(0) cancels a pending proposal
+    /**
+     * @notice Starts handing over the dev role. Only the dev can call this, and the new dev has to accept.
+     * @param newDev The address to hand the role to. Use the zero address to cancel a pending handover.
+     */
     function proposeDev(address newDev) external onlyDev {
         pendingDev = newDev;
         emit Events.DevTransferProposed(msg.sender, newDev);
     }
 
+    /**
+     * @notice Accepts the dev role. Only the address proposed in proposeDev can call this.
+     */
     function acceptDev() external {
         if (msg.sender != pendingDev) revert Errors.NotPendingDev();
         emit Events.DevTransferred(dev, msg.sender);
