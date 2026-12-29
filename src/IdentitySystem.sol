@@ -217,6 +217,7 @@ contract IdentitySystem is ERC721, DevFeeModule, AttestationModule, FlagModule {
         if (sendingTo == address(0)) revert Errors.ZeroAddress();
 
         if (tokenTypeOf(tokenId) == DataTypes.TokenType.PROFILE) {
+            if (ownerToRootId[sendingTo] == 0) revert Errors.NoRootIdentity();
             // Checked again on accept, as the recipient may get a profile in between
             if (hasProfile[sendingTo]) revert Errors.RecipientAlreadyHasProfile();
             address previous = pendingProfileTransfer[tokenId];
@@ -240,6 +241,7 @@ contract IdentitySystem is ERC721, DevFeeModule, AttestationModule, FlagModule {
         address recipient = pendingProfileTransfer[tokenId];
         if (recipient == address(0)) revert Errors.NoPendingProfileTransfer();
         if (recipient != msg.sender) revert Errors.NotPendingProfileRecipient();
+        if (ownerToRootId[msg.sender] == 0) revert Errors.NoRootIdentity();
         if (hasProfile[msg.sender]) revert Errors.RecipientAlreadyHasProfile();
 
         delete pendingProfileTransfer[tokenId];
