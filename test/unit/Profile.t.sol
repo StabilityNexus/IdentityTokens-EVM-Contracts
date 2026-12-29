@@ -70,6 +70,29 @@ contract ProfileTest is BaseTest {
         assertEq(stored[9].url, "https://9.dev");
     }
 
+    function test_Fuzz_GetLinks_PageMatchesStored(uint8 rawCount, uint8 rawOffset, uint8 rawLimit) public {
+        uint32 count = uint32(bound(rawCount, 0, 12));
+        uint256 offset = bound(rawOffset, 0, 15);
+        uint256 limit = bound(rawLimit, 0, 15);
+        _root(alice, "Alice");
+        vm.prank(alice);
+        uint256 profileId = profileSystem.createProfile(_meta("Alice", "alice"), _numberedLinks(count));
+
+        (DataTypes.ProfileLink[] memory page, uint256 total) = profileSystem.getLinks(profileId, offset, limit);
+        uint256 expectedLength = offset >= count
+            ? 0
+            : limit < count - offset
+                ? limit
+                : count - offset;
+        assertEq(total, count);
+        assertEq(page.length, expectedLength);
+        for (uint256 i = 0; i < page.length; i++) {
+            string memory index = vm.toString(offset + i);
+            assertEq(page[i].label, string.concat("L", index));
+            assertEq(page[i].url, string.concat("https://", index, ".dev"));
+        }
+    }
+
     function test_RevertIf_CreateProfile_NoName() public {
         _root(alice, "Alice");
 

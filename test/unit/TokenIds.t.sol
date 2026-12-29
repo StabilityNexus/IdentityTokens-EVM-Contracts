@@ -29,6 +29,40 @@ contract TokenIdsTest is BaseTest {
         assertEq(identitySystem.formatTokenId(32463525193), "pf-2463525193");
     }
 
+    function test_Fuzz_TokenTypeOf_EncodedTypeAndSerial(uint256 rawType, uint256 rawSerial) public view {
+        uint256 tokenType = bound(rawType, 0, 2);
+        uint256 serial = bound(rawSerial, 0, 1e10 - 1);
+        uint256 id = (tokenType + 1) * 1e10 + serial;
+
+        assertEq(uint8(identitySystem.tokenTypeOf(id)), uint8(tokenType));
+        bytes memory formatted = bytes(identitySystem.formatTokenId(id));
+        assertEq(formatted.length, 13);
+        assertEq(
+            formatted[0],
+            tokenType == 0
+                ? bytes1("i")
+                : tokenType == 1
+                    ? bytes1("t")
+                    : bytes1("p")
+        );
+        assertEq(
+            formatted[1],
+            tokenType == 0
+                ? bytes1("d")
+                : tokenType == 1
+                    ? bytes1("k")
+                    : bytes1("f")
+        );
+        assertEq(formatted[2], bytes1("-"));
+        uint256 decodedSerial;
+        for (uint256 i = 3; i < formatted.length; i++) {
+            assertGe(uint8(formatted[i]), uint8(bytes1("0")));
+            assertLe(uint8(formatted[i]), uint8(bytes1("9")));
+            decodedSerial = decodedSerial * 10 + uint8(formatted[i]) - uint8(bytes1("0"));
+        }
+        assertEq(decodedSerial, serial);
+    }
+
     function test_TokenURI() public {
         uint256 profileId = _profile(alice, "alice");
         string memory json = '{"name":"DIT Profile pf-2463525193"}';

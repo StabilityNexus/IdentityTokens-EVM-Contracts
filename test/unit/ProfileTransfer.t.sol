@@ -2,13 +2,11 @@
 pragma solidity ^0.8.24;
 
 import { BaseTest } from "../utils/BaseTest.sol";
-import { StdStorage, stdStorage } from "forge-std/StdStorage.sol";
 import { Errors } from "../../src/libraries/Errors.sol";
 import { Events } from "../../src/libraries/Events.sol";
 
 /// @dev Profile tokens move in two steps: transferToken offers, the recipient accepts.
 contract ProfileTransferTest is BaseTest {
-    using stdStorage for StdStorage;
     function _offer(uint256 profileId, address from, address to) internal {
         vm.prank(from);
         identitySystem.transferToken(profileId, to);

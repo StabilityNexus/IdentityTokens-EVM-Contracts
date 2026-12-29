@@ -49,6 +49,27 @@ contract AttestationTest is BaseTest {
         assertEq(attestations[0].expiresAt, block.timestamp + 60 days);
     }
 
+    function test_Fuzz_AttestToken_ClampsToTokenExpiry(uint256 rawDuration, uint256 rawValidity) public {
+        uint256 duration = bound(rawDuration, 1, 3 * 365 days);
+        uint256 validity = bound(rawValidity, 1, 5 * 365 days);
+        _root(alice, "Alice");
+        _root(bob, "Bob");
+
+        uint256 tokenExpiry = block.timestamp + validity;
+        vm.prank(alice);
+        uint256 subId = identitySystem.createToken("Temp", "credential", bytes(""), "", tokenExpiry);
+
+        vm.prank(bob);
+        identitySystem.attestToken(subId, duration);
+
+        DataTypes.Attestation[] memory attestations = identitySystem.getAttestations(subId);
+        uint256 requestedExpiry = block.timestamp + duration;
+        uint256 expectedExpiry = requestedExpiry < tokenExpiry ? requestedExpiry : tokenExpiry;
+        assertEq(attestations.length, 1);
+        assertEq(attestations[0].expiresAt, expectedExpiry);
+        assertEq(identitySystem.getActiveAttestationCount(subId), 1);
+    }
+
     function test_AttestToken_Profile() public {
         _root(alice, "Alice");
         _root(bob, "Bob");

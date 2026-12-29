@@ -19,6 +19,10 @@ abstract contract FlagModule {
 
     // Manual Flagging
 
+    /**
+     * @notice Adds a flag to a token's flag count. Your root identity must be at least 30 days old.
+     * @param tokenId The token to flag. You can flag it once, and you can't flag a token you hold.
+     */
     function flagToken(uint256 tokenId) external payable {
         uint256 callerRootId = _getCallerRootId();
         if (callerRootId == 0) revert Errors.NoRootIdentity();
