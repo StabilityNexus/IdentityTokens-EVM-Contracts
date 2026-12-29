@@ -163,6 +163,9 @@ You can also run the suite with `npm test` and forward Foundry options:
 npm test -- --match-contract RootIdentityTest
 ```
 
+Run the generated-input tests on their own with `forge test --match-test test_Fuzz`. For the CI run count (1,000
+inputs per fuzz test), use `FOUNDRY_PROFILE=ci forge test --match-test test_Fuzz`.
+
 Run `make` or `make help` to list the available commands:
 
 | Command          | Purpose                                                      |
