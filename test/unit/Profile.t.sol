@@ -241,6 +241,7 @@ contract ProfileTest is BaseTest {
         vm.prank(bob);
         uint256 newProfileId = profileSystem.createProfile(_meta("Bob", username), _noLinks());
         assertEq(profileSystem.usernameToProfileTokenId(username), newProfileId);
+        assertTrue(profileSystem.usernameTaken(username));
     }
 
     function test_Fuzz_CreateProfile_InvalidUsernameByte(uint8 rawByte, uint8 rawPosition) public {
