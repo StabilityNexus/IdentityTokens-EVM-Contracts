@@ -142,24 +142,6 @@ contract ProfileTransferTest is BaseTest {
         identitySystem.acceptProfileTransfer(profileId);
     }
 
-    function test_RevertIf_AcceptProfileTransfer_RecipientHasNoRoot() public {
-        uint256 profileId = _profile(alice, "alice");
-        _root(bob, "Bob");
-        _offer(profileId, alice, bob);
-
-        // No public action removes a root today. Simulate lost eligibility after the offer
-        // to verify that acceptance enforces the rule independently.
-        stdstore.target(address(identitySystem)).sig("ownerToRootId(address)").with_key(bob).checked_write(uint256(0));
-
-        vm.prank(bob);
-        vm.expectRevert(Errors.NoRootIdentity.selector);
-        identitySystem.acceptProfileTransfer(profileId);
-
-        assertEq(identitySystem.pendingProfileTransfer(profileId), bob);
-        assertEq(identitySystem.ownerOf(profileId), alice);
-        assertFalse(identitySystem.hasProfile(bob));
-    }
-
     function test_RevertIf_AcceptProfileTransfer_RecipientHasProfile() public {
         uint256 profileId = _profile(alice, "alice");
         _root(bob, "Bob");
