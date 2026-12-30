@@ -15,7 +15,7 @@ abstract contract BaseTest is Test {
     address public bob = address(0x2);
     address public charlie = address(0x3);
 
-    function setUp() public {
+    function setUp() public virtual {
         identitySystem = new IdentitySystem(address(0xDE7), address(0xFEE), 100);
         profileSystem = new ProfileSystem(address(identitySystem));
         identitySystem.setProfileSystem(address(profileSystem));

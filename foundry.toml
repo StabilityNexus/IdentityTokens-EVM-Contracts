@@ -26,6 +26,11 @@ remappings = [
 runs = 256
 max_test_rejects = 65536
 
+[invariant]
+runs = 128
+depth = 64
+fail_on_revert = true
+
 # Prettier with prettier-plugin-solidity is the single Solidity formatter; forge fmt is not used.
 
 # changed [ci] to [profile.ci.fuzz] to fix the warning
