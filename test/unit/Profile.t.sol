@@ -101,30 +101,6 @@ contract ProfileTest is BaseTest {
         profileSystem.createProfile(_meta("", "alice"), _noLinks());
     }
 
-    function test_RevertIf_CreateProfile_UsernameTooShort() public {
-        _root(alice, "Alice");
-
-        vm.prank(alice);
-        vm.expectRevert(Errors.ProfileUsernameTooShort.selector);
-        profileSystem.createProfile(_meta("Alice", "ab"), _noLinks());
-    }
-
-    function test_RevertIf_CreateProfile_UsernameTooLong() public {
-        _root(alice, "Alice");
-
-        vm.prank(alice);
-        vm.expectRevert(Errors.ProfileUsernameTooLong.selector);
-        profileSystem.createProfile(_meta("Alice", "abcdefghijklmnopqrstuvwxyz0123456789"), _noLinks());
-    }
-
-    function test_RevertIf_CreateProfile_InvalidUsernameChar() public {
-        _root(alice, "Alice");
-
-        vm.prank(alice);
-        vm.expectRevert(Errors.InvalidProfileUsernameChar.selector);
-        profileSystem.createProfile(_meta("Alice", "alice!"), _noLinks());
-    }
-
     function test_RevertIf_CreateProfile_UsernameTaken() public {
         _root(alice, "Alice");
         _root(bob, "Bob");
@@ -211,5 +187,74 @@ contract ProfileTest is BaseTest {
         assertEq(total, 0);
         assertEq(profileSystem.getProfile(profileId).username, "");
         assertFalse(profileSystem.usernameTaken("alice"));
+    }
+    function test_Fuzz_CreateProfile_ValidUsernameLifecycle(bytes32 entropy, uint8 rawLength) public {
+        uint256 length = bound(rawLength, 3, 32);
+        bytes memory usernameBytes = new bytes(length);
+        bytes memory alphabet = "abcdefghijklmnopqrstuvwxyz0123456789._";
+        for (uint256 i = 0; i < length; i++) {
+            usernameBytes[i] = alphabet[uint8(entropy[i]) % alphabet.length];
+        }
+        string memory username = string(usernameBytes);
+
+        _root(alice, "Alice");
+        _root(bob, "Bob");
+        vm.prank(alice);
+        uint256 profileId = profileSystem.createProfile(_meta("Alice", username), _noLinks());
+        assertEq(profileSystem.getProfile(profileId).username, username);
+        assertTrue(profileSystem.usernameTaken(username));
+        assertEq(profileSystem.usernameToProfileTokenId(username), profileId);
+
+        vm.prank(bob);
+        vm.expectRevert(Errors.ProfileUsernameTaken.selector);
+        profileSystem.createProfile(_meta("Bob", username), _noLinks());
+
+        vm.prank(alice);
+        identitySystem.burnToken(profileId);
+        assertFalse(profileSystem.usernameTaken(username));
+        assertEq(profileSystem.usernameToProfileTokenId(username), 0);
+
+        vm.prank(bob);
+        uint256 newProfileId = profileSystem.createProfile(_meta("Bob", username), _noLinks());
+        assertEq(profileSystem.usernameToProfileTokenId(username), newProfileId);
+        assertTrue(profileSystem.usernameTaken(username));
+    }
+
+    function test_Fuzz_CreateProfile_InvalidUsernameByte(uint8 rawByte, uint8 rawPosition) public {
+        bytes1 invalid = bytes1(rawByte);
+        vm.assume(
+            !((invalid >= 0x61 && invalid <= 0x7A) ||
+                (invalid >= 0x30 && invalid <= 0x39) ||
+                invalid == 0x2E ||
+                invalid == 0x5F)
+        );
+        bytes memory username = bytes("validname");
+        username[bound(rawPosition, 0, username.length - 1)] = invalid;
+
+        _root(alice, "Alice");
+        vm.prank(alice);
+        vm.expectRevert(Errors.InvalidProfileUsernameChar.selector);
+        profileSystem.createProfile(_meta("Alice", string(username)), _noLinks());
+    }
+
+    function test_Fuzz_CreateProfile_UsernameLengthBoundaries(uint8 rawLength) public {
+        uint256 length = bound(rawLength, 0, 35);
+        bytes memory username = new bytes(length);
+        for (uint256 i = 0; i < length; i++) username[i] = 0x61;
+
+        _root(alice, "Alice");
+        if (length < 3) {
+            vm.prank(alice);
+            vm.expectRevert(Errors.ProfileUsernameTooShort.selector);
+            profileSystem.createProfile(_meta("Alice", string(username)), _noLinks());
+        } else if (length > 32) {
+            vm.prank(alice);
+            vm.expectRevert(Errors.ProfileUsernameTooLong.selector);
+            profileSystem.createProfile(_meta("Alice", string(username)), _noLinks());
+        } else {
+            vm.prank(alice);
+            uint256 profileId = profileSystem.createProfile(_meta("Alice", string(username)), _noLinks());
+            assertEq(profileSystem.usernameToProfileTokenId(string(username)), profileId);
+        }
     }
 }

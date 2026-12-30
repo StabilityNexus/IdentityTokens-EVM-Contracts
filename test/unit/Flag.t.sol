@@ -240,4 +240,62 @@ contract FlagTest is BaseTest {
         assertEq(totalCount, 0);
         assertEq(revokedCount, 0);
     }
+    function test_Fuzz_AutoFlag_ThresholdAndOneTime(uint8 rawCount, uint8 rawRevokes, bool manualFlag) public {
+        uint256 count = bound(rawCount, 19, 22);
+        uint256 revokes = bound(rawRevokes, 0, count);
+        _root(alice, "Alice");
+        uint256 subId = _token(alice);
+        _root(bob, "Bob");
+        _createAttesters(subId, 100, count, 365 days);
+
+        if (manualFlag) {
+            vm.prank(bob);
+            identitySystem.flagToken(subId);
+        }
+        for (uint256 i = 0; i < revokes; i++) {
+            vm.prank(address(uint160(100 + i)));
+            identitySystem.revokeAttestation(subId);
+        }
+
+        bool expectedAutoFlag = count >= 20 && revokes * 3 >= count;
+        (, , , , , , , , uint256 totalCount, uint256 revokedCount, bool isFlagged, uint256 flagCount, ) = identitySystem
+            .tokens(subId);
+        assertEq(totalCount, count);
+        assertEq(revokedCount, revokes);
+        assertEq(isFlagged, expectedAutoFlag);
+        assertEq(flagCount, (manualFlag ? 1 : 0) + (expectedAutoFlag ? 1 : 0));
+
+        for (uint256 i = revokes; i < count; i++) {
+            vm.prank(address(uint160(100 + i)));
+            identitySystem.revokeAttestation(subId);
+        }
+        (, , , , , , , , , , bool finalFlagged, uint256 finalFlagCount, ) = identitySystem.tokens(subId);
+        bool eventualAutoFlag = count >= 20;
+        assertEq(finalFlagged, eventualAutoFlag);
+        assertEq(finalFlagCount, (manualFlag ? 1 : 0) + (eventualAutoFlag ? 1 : 0));
+    }
+
+    function test_AutoFlag_FreshRootDoesNotCount() public {
+        _root(alice, "Alice");
+        uint256 subId = _token(alice);
+        _createAttesters(subId, 100, 19, 365 days);
+
+        address fresh = address(200);
+        _root(fresh, "");
+        vm.prank(fresh);
+        identitySystem.attestToken(subId, 365 days);
+        vm.prank(fresh);
+        identitySystem.revokeAttestation(subId);
+        for (uint256 i = 0; i < 19; i++) {
+            vm.prank(address(uint160(100 + i)));
+            identitySystem.revokeAttestation(subId);
+        }
+
+        (, , , , , , , , uint256 totalCount, uint256 revokedCount, bool isFlagged, uint256 flagCount, ) = identitySystem
+            .tokens(subId);
+        assertEq(totalCount, 19);
+        assertEq(revokedCount, 19);
+        assertFalse(isFlagged);
+        assertEq(flagCount, 0);
+    }
 }
