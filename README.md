@@ -167,9 +167,9 @@ Run the generated-input tests on their own with `forge test --match-test test_Fu
 inputs per fuzz test), use `FOUNDRY_PROFILE=ci forge test --match-test test_Fuzz`.
 
 Run the stateful invariant tests with `forge test --match-path 'test/invariant/*.t.sol'`. They exercise token
-indexing through transfers and burns, and attestation counts using roots older than 30 days. The handlers use
-valid actions only; any unexpected revert fails the run. On failure, Foundry prints the call sequence. Rerun the
-focused test with `--fuzz-seed <reported-seed> -vvvv` to inspect the failure trace.
+indexing through transfers and burns, pending profile offers, and attestation counts using roots older than 30 days.
+The handlers use valid actions only; any unexpected revert fails the run. On failure, Foundry prints the call
+sequence. Rerun the focused test with `--fuzz-seed <reported-seed> -vvvv` to inspect the failure trace.
 
 Run `make` or `make help` to list the available commands:
 
