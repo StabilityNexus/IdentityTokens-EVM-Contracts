@@ -2,7 +2,7 @@
 
 -include .env
 
-.PHONY: help setup env install build test clean fmt fmt-check lint coverage gas-check deploy deploy-anvil
+.PHONY: help setup env install build test e2e clean fmt fmt-check lint coverage gas-check deploy deploy-anvil
 
 help:
 	@echo "Commands:"
@@ -11,6 +11,7 @@ help:
 	@echo "  make install      Alias for setup"
 	@echo "  make build        Compile contracts"
 	@echo "  make test         Run tests"
+	@echo "  make e2e          Run the end-to-end test on a local Anvil node"
 	@echo "  make clean        Remove build artifacts"
 	@echo "  make fmt          Format Solidity files with Prettier"
 	@echo "  make fmt-check    Check Solidity formatting"
@@ -42,6 +43,10 @@ build:
 
 test:
 	forge test
+
+# Starts and stops its own Anvil node on port 8545.
+e2e:
+	bash test/e2e/run.sh
 
 clean:
 	forge clean

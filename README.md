@@ -175,6 +175,7 @@ Run `make` or `make help` to list the available commands:
 
 | Command          | Purpose                                                      |
 | ---------------- | ------------------------------------------------------------ |
+| `make e2e`       | Run the end-to-end test on a local Anvil node (needs `jq`)   |
 | `make fmt`       | Format Solidity files with Prettier                          |
 | `make fmt-check` | Check Solidity formatting without changing files             |
 | `make lint`      | Run Solhint (CI gate) and Foundry lint                       |
