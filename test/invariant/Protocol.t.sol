@@ -1,35 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0
 pragma solidity ^0.8.24;
 
-import { Test } from "forge-std/Test.sol";
 import { CommonBase } from "forge-std/Base.sol";
+import { BaseTest } from "../utils/BaseTest.sol";
 import { IdentitySystem } from "../../src/IdentitySystem.sol";
-import { ProfileSystem } from "../../src/ProfileSystem.sol";
-import { DataTypes } from "../../src/libraries/DataTypes.sol";
-
-abstract contract InvariantBase is Test {
-    IdentitySystem internal identitySystem;
-    ProfileSystem internal profileSystem;
-    address internal constant ALICE = address(1);
-    address internal constant BOB = address(2);
-    address internal constant CHARLIE = address(3);
-
-    function _deploy() internal {
-        identitySystem = new IdentitySystem(address(0xDE7), address(0xFEE), 100);
-        profileSystem = new ProfileSystem(address(identitySystem));
-        identitySystem.setProfileSystem(address(profileSystem));
-    }
-
-    function _root(address actor) internal {
-        vm.prank(actor);
-        identitySystem.createRootIdentity("");
-    }
-
-    function _sub(address actor) internal returns (uint256) {
-        vm.prank(actor);
-        return identitySystem.createToken("invariant", "test", bytes(""), "", 0);
-    }
-}
 
 /// @dev Makes valid index-changing calls and records each token's original root and burn state.
 contract TokenIndexHandler is CommonBase {
@@ -41,21 +15,12 @@ contract TokenIndexHandler is CommonBase {
     mapping(uint256 => bool) public burned;
     uint256 public profileId;
 
-    constructor(
-        IdentitySystem _identity,
-        address[3] memory _actors,
-        uint256 _profileId,
-        uint256 movedSubId,
-        uint256 burnedSubId
-    ) {
+    constructor(IdentitySystem _identity, address[3] memory _actors, uint256 _profileId) {
         identity = _identity;
         actors = _actors;
         for (uint256 i = 0; i < actors.length; i++) rootIds[i] = identity.ownerToRootId(actors[i]);
         profileId = _profileId;
         _track(_profileId, rootIds[0]);
-        _track(movedSubId, rootIds[0]);
-        _track(burnedSubId, rootIds[0]);
-        burned[burnedSubId] = true;
     }
 
     function trackedCount() external view returns (uint256) {
@@ -63,7 +28,6 @@ contract TokenIndexHandler is CommonBase {
     }
 
     function mintSub(uint8 actorSeed) external {
-        if (tracked.length >= 12) return;
         uint256 actorIndex = uint256(actorSeed) % actors.length;
         vm.prank(actors[actorIndex]);
         uint256 tokenId = identity.createToken("invariant", "test", bytes(""), "", 0);
@@ -84,7 +48,7 @@ contract TokenIndexHandler is CommonBase {
         if (burned[profileId]) return;
         address from = identity.ownerOf(profileId);
         address to = actors[uint256(recipientSeed) % actors.length];
-        if (to == from || identity.hasProfile(to)) return;
+        if (to == from) return;
         vm.prank(from);
         identity.transferToken(profileId, to);
         vm.prank(to);
@@ -113,28 +77,17 @@ contract TokenIndexHandler is CommonBase {
     }
 }
 
-contract TokenIndexesInvariantTest is InvariantBase {
+contract TokenIndexesInvariantTest is BaseTest {
     TokenIndexHandler internal handler;
 
-    function setUp() public {
-        _deploy();
-        _root(ALICE);
-        _root(BOB);
-        _root(CHARLIE);
-        vm.prank(ALICE);
-        uint256 profileId = profileSystem.createProfile(
-            DataTypes.ProfileMetadata("Alice", "alice", "", "", "", "", "", "", "", ""),
-            new DataTypes.LinkUpdate[](0)
-        );
-        uint256 movedSubId = _sub(ALICE);
-        uint256 burnedSubId = _sub(ALICE);
-        vm.prank(ALICE);
-        identitySystem.transferToken(movedSubId, BOB);
-        vm.prank(ALICE);
-        identitySystem.burnToken(burnedSubId);
+    function setUp() public override {
+        super.setUp();
+        uint256 profileId = _profile(alice, "alice");
+        _root(bob, "Bob");
+        _root(charlie, "Charlie");
 
-        address[3] memory actors = [ALICE, BOB, CHARLIE];
-        handler = new TokenIndexHandler(identitySystem, actors, profileId, movedSubId, burnedSubId);
+        address[3] memory actors = [alice, bob, charlie];
+        handler = new TokenIndexHandler(identitySystem, actors, profileId);
         targetContract(address(handler));
     }
 
@@ -170,16 +123,13 @@ contract AttestationCountHandler is CommonBase {
     bool[4] public active;
     bool[4] public countedAttester;
     bool[4] public countedRevoker;
-    uint256 public expectedTotal = 1;
-    uint256 public expectedRevoked = 1;
+    uint256 public expectedTotal;
+    uint256 public expectedRevoked;
 
     constructor(IdentitySystem _identity, uint256 _tokenId, address[4] memory _attesters) {
         identity = _identity;
         tokenId = _tokenId;
         attesters = _attesters;
-        // The first root attested and revoked in setUp, so checks begin with nonzero counts.
-        countedAttester[0] = true;
-        countedRevoker[0] = true;
     }
 
     function attest(uint8 actorSeed) external {
@@ -207,21 +157,17 @@ contract AttestationCountHandler is CommonBase {
     }
 }
 
-contract AttestationCountsInvariantTest is InvariantBase {
+contract AttestationCountsInvariantTest is BaseTest {
     AttestationCountHandler internal handler;
     uint256 internal tokenId;
 
-    function setUp() public {
-        _deploy();
-        _root(ALICE);
-        tokenId = _sub(ALICE);
+    function setUp() public override {
+        super.setUp();
+        _root(alice, "Alice");
+        tokenId = _token(alice);
         address[4] memory attesters = [address(101), address(102), address(103), address(104)];
-        for (uint256 i = 0; i < attesters.length; i++) _root(attesters[i]);
-        vm.warp(block.timestamp + identitySystem.MIN_ROOT_AGE());
-        vm.prank(attesters[0]);
-        identitySystem.attestToken(tokenId, 365 days);
-        vm.prank(attesters[0]);
-        identitySystem.revokeAttestation(tokenId);
+        for (uint256 i = 0; i < attesters.length; i++) _root(attesters[i], "");
+        _ageRoots();
 
         handler = new AttestationCountHandler(identitySystem, tokenId, attesters);
         targetContract(address(handler));
