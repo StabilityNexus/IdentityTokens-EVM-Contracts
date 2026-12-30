@@ -60,10 +60,10 @@ lint:
 coverage:
 	forge coverage --ir-minimum
 
-# Snapshot deterministic tests; fuzz inputs vary even with a fixed seed.
+# Snapshot deterministic tests; generated-input and stateful runs vary.
 gas-check:
 	forge --version
-	FOUNDRY_PROFILE=ci forge snapshot --no-match-test test_Fuzz --check
+	FOUNDRY_PROFILE=ci forge snapshot --no-match-test '^(test_Fuzz|invariant_)' --check
 
 # HelperConfig reads PRIVATE_KEY and optional dev settings from .env.
 # Make preserves quotes in included values; export normalized credentials only for deploy.
