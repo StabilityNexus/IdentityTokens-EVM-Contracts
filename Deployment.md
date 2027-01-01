@@ -1,8 +1,9 @@
 # Deployments
 
-All deployments of contracts in this repo, including test/beta versions, are documented in this file. 
-This file lists the addresses of the contracts that have been deployed 
-as well as the constructor parameters that have been used.
+All deployments of contracts in this repo, including test/beta versions, are documented in this file.
+This file lists the addresses of the contracts that have been deployed as well as the constructor parameters that have been used.
+
+Only the `v0.0.7` deployment has a published git tag in this repository (`v0.0.7`). Earlier rows are kept as deployment history.
 
 
 | Network | Network ID | Version | Contract `IdentitySystem.sol` Address | Contract `IdentitySystem.sol` Parameters | Contract `ProfileSystem.sol` Address | Contract `ProfileSystem.sol` Parameters | Comments |
@@ -17,6 +18,28 @@ as well as the constructor parameters that have been used.
 
 
 ---
-**Note to Developers:** After making a new deployment, please:
+
+## Deploying
+
+Local (Anvil):
+
+```bash
+anvil --host 127.0.0.1 --chain-id 31337
+make deploy-anvil
+```
+
+Testnet or live network:
+
+```bash
+make env
+# set RPC_URL and PRIVATE_KEY in .env
+make deploy
+```
+
+`make deploy` runs `script/Deploy.s.sol:Deploy`. Pass extra Foundry flags with `FLAGS` when needed (for example `make deploy FLAGS="--legacy"` for networks that require legacy transactions, or add `--verify` flags for verification).
+
+**Note to developers:** after making a new deployment, please:
+
 1. create a git tag for the deployed version;
-2. add a new row to the table above with the details of the deployment.
+2. add a new row to the table above with the deployment addresses and constructor parameters;
+3. confirm the addresses in this file and in `README.md` match the broadcast output.

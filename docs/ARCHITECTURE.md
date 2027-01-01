@@ -1,0 +1,45 @@
+﻿# Architecture
+
+This is a short map of how the contracts in this repo fit together. For the full behavior, follow the source files linked below.
+
+## Contract layout
+
+- [`src/IdentitySystem.sol`](../src/IdentitySystem.sol) is the main ERC-721 contract. It inherits [`DevFeeModule`](../src/modules/DevFeeModule.sol), [`AttestationModule`](../src/modules/AttestationModule.sol), and [`FlagModule`](../src/modules/FlagModule.sol). It creates root, sub, and profile tokens, keeps wallet and root token indexes, builds `tokenURI`, and hands profile creation and updates to `ProfileSystem`.
+- [`src/ProfileSystem.sol`](../src/ProfileSystem.sol) owns profile metadata. It validates and reserves usernames, stores profile fields, updates editable fields and links, and releases the username when a profile is burned.
+- [`src/modules/DevFeeModule.sol`](../src/modules/DevFeeModule.sol) holds the optional donation settings (`dev`, `devFee`, `devFeeReceiver`) and the two step dev handover.
+- [`src/modules/AttestationModule.sol`](../src/modules/AttestationModule.sol) stores time bound attestations, clamps them to token expiry, and handles revocation.
+- [`src/modules/FlagModule.sol`](../src/modules/FlagModule.sol) handles manual flags by eligible roots and auto flagging after revocation thresholds are reached.
+- [`src/libraries/DataTypes.sol`](../src/libraries/DataTypes.sol), [`src/libraries/Errors.sol`](../src/libraries/Errors.sol), and [`src/libraries/Events.sol`](../src/libraries/Events.sol) keep shared structs, custom errors, and events in one place.
+
+## Token types and IDs
+
+`DataTypes.TokenType` defines three token types: `ROOT`, `SUB`, and `PROFILE`.
+
+`IdentitySystem` keeps a separate counter per type (`minted[TokenType]`). A new id is built like this:
+
+```solidity
+uint256 serial = ++minted[uint256(t)];
+return (uint256(t) + 1) * SERIAL_SPACE + ((serial * MIX + uint256(t) * SALT) % SERIAL_SPACE);
+```
+
+The first digit block encodes the type (`type + 1`), and the remaining 10 digits are a mixed serial. `tokenTypeOf(id)` decodes the type from the id, and `formatTokenId(id)` renders the user facing form (`id-...`, `tk-...`, `pf-...`).
+
+Root tokens are soulbound. Profile tokens move in two steps: the holder offers the transfer with `transferToken`, the recipient accepts with `acceptProfileTransfer`, and the holder can cancel with `cancelProfileTransfer` before acceptance.
+
+## Profile data
+
+`ProfileSystem` stores profile metadata in `profiles[tokenId]` and keeps lookups such as `usernameTaken`, `usernameToProfileTokenId`, and `hasMintedProfile`. A profile needs a valid, unique username (3 to 32 chars, `a-z`, `0-9`, `.`, `_`). The username is permanent; other profile fields can be updated through `updateProfile`, and custom links are read in pages with `getLinks`.
+
+When a profile is burned, IdentitySystem clears the token ownership/index data and calls profile cleanup so the username can be released.
+
+## Storage layout notes
+
+IdentitySystem keeps the main on chain indexes:
+
+- `rootIdentities` and `ownerToRootId` map a wallet to its root identity.
+- `tokens` stores token records by token id.
+- `walletTokens` and `rootToTokenIds` store token id lists per wallet and per root.
+- `_walletTokenIndex` and `_rootTokenIndex` store the array position for each token id, so removals use swap and pop in O(1) instead of shifting the whole array.
+- `hasProfile` and `walletToProfileTokenId` track the current profile token for a wallet.
+
+Attestation and flag state lives in the modules (`AttestationModule`, `FlagModule`) and uses the same token/root ids managed by `IdentitySystem`.

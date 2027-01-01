@@ -1,6 +1,6 @@
 # Managing DIT donations: guide for the AOSSIE wallet
 
-> Draft. This describes the dev fee feature planned for DIT v0.0.7. The page and buttons below exist once that version is deployed, and the contract addresses are filled in then.
+> This guide matches the dev fee shipped in DIT `v0.0.7`. For deployed contract addresses, see [`../README.md`](../README.md) and [`../Deployment.md`](../Deployment.md).
 
 ## What this is
 
