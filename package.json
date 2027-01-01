@@ -12,13 +12,7 @@
         "sol-check-all": "prettier --check \"**/*.sol\" --plugin=prettier-plugin-solidity",
         "sol-lint": "solhint --disc \"src/**/*.sol\""
     },
-    "lint-staged": {
-        "*.sol": "prettier --write --plugin=prettier-plugin-solidity",
-        "*.{js,ts,json,md}": "prettier --write"
-    },
     "devDependencies": {
-        "husky": "^9.1.7",
-        "lint-staged": "^16.2.7",
         "prettier": "^3.8.1",
         "prettier-plugin-solidity": "^2.2.1",
         "solhint": "^5.2.0"

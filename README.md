@@ -82,7 +82,6 @@
 ### 🚀 CI/CD & DevOps
 
 - **GitHub Actions:** Automated lint, build (Forge), and test workflows
-- **Pre-commit Hooks:** Code quality enforcement before commits
 - **Package Manager:** npm
 
 ---
