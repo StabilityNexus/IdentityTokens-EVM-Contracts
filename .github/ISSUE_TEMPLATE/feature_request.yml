@@ -44,7 +44,7 @@ body:
       label: Code of Conduct
       description: By submitting this issue, you agree to follow our Code of Conduct and join our Discord.
       options:
-        - label: I have joined the [Discord server](https://discord.gg/hjUhu33uAn) and will post updates there
+        - label: I have joined the [Discord server](https://discord.gg/eqYhuFzuKN) and will post updates there
           required: true
         - label: I have searched existing issues to avoid duplicates
           required: true

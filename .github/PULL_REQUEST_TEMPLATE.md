@@ -24,6 +24,16 @@ We encourage contributors to use AI tools responsibly when creating Pull Request
 Check one of the checkboxes below:
 
 - [ ] This PR does not contain AI-generated code at all.
-- [ ] This PR contains AI-generated code. I have read the [AI Usage Policy](https://github.com/AOSSIE-Org/Info/blob/main/AI-UsagePolicy.md) and this PR complies with this policy. I have tested the code locally and I am responsible for it.
+- [ ] This PR contains AI-generated code. I have read the AI Usage Policy and this PR complies with this policy. I have tested the code locally and I am responsible for it.
 
 I have used the following AI models and tools: TODO
+
+### Checklist
+
+- [ ] This PR addresses one issue or focused improvement and links it above.
+- [ ] I have reviewed the complete diff and followed the project's code style.
+- [ ] I have updated relevant tests and documentation, or explained why they are unnecessary.
+- [ ] I have run the relevant checks and recorded their results above.
+- [ ] I have described any ABI, gas snapshot, frontend, security, and deployment impact above.
+- [ ] I have read the [contribution guidelines](../CONTRIBUTING.md) and filled out this template.
+- [ ] I will address actionable reviewer feedback, including CodeRabbit comments.
