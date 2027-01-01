@@ -3,6 +3,7 @@
     "version": "1.0.0",
     "license": "GPL-3.0",
     "scripts": {
+        "prepare": "husky",
         "build": "forge build",
         "deploy": "forge script script/Deploy.s.sol:Deploy --broadcast",
         "test": "forge test",
