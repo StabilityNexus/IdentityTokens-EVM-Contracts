@@ -4,8 +4,8 @@ This is a short map of how the contracts in this repo fit together. For the full
 
 ## Contract layout
 
-- [`src/IdentitySystem.sol`](../src/IdentitySystem.sol) is the main ERC-721 contract. It inherits [`DevFeeModule`](../src/modules/DevFeeModule.sol), [`AttestationModule`](../src/modules/AttestationModule.sol), and [`FlagModule`](../src/modules/FlagModule.sol). It creates root, sub, and profile tokens, keeps wallet and root token indexes, builds `tokenURI`, and hands profile creation and updates to `ProfileSystem`.
-- [`src/ProfileSystem.sol`](../src/ProfileSystem.sol) owns profile metadata. It validates and reserves usernames, stores profile fields, updates editable fields and links, and releases the username when a profile is burned.
+- [`src/IdentitySystem.sol`](../src/IdentitySystem.sol) is the main ERC-721 contract. It inherits [`DevFeeModule`](../src/modules/DevFeeModule.sol), [`AttestationModule`](../src/modules/AttestationModule.sol), and [`FlagModule`](../src/modules/FlagModule.sol). It creates root and sub tokens, mints profile tokens when `ProfileSystem` asks it to, keeps wallet and root token indexes, and builds `tokenURI`.
+- [`src/ProfileSystem.sol`](../src/ProfileSystem.sol) owns profile metadata. Users call `createProfile` and `updateProfile` here directly. It validates and reserves usernames, stores profile fields, calls `IdentitySystem.mintProfileToken` during profile creation, updates editable fields and links, and releases the username when a profile is burned.
 - [`src/modules/DevFeeModule.sol`](../src/modules/DevFeeModule.sol) holds the optional donation settings (`dev`, `devFee`, `devFeeReceiver`) and the two step dev handover.
 - [`src/modules/AttestationModule.sol`](../src/modules/AttestationModule.sol) stores time bound attestations, clamps them to token expiry, and handles revocation.
 - [`src/modules/FlagModule.sol`](../src/modules/FlagModule.sol) handles manual flags by eligible roots and auto flagging after revocation thresholds are reached.
@@ -36,7 +36,7 @@ When a profile is burned, IdentitySystem clears the token ownership/index data a
 
 IdentitySystem keeps the main on chain indexes:
 
-- `rootIdentities` and `ownerToRootId` map a wallet to its root identity.
+- `ownerToRootId` maps a wallet address to its root token id, and `rootIdentities` maps that root token id to the `RootIdentity` record (so the lookup goes wallet -> root id -> root record).
 - `tokens` stores token records by token id.
 - `walletTokens` and `rootToTokenIds` store token id lists per wallet and per root.
 - `_walletTokenIndex` and `_rootTokenIndex` store the array position for each token id, so removals use swap and pop in O(1) instead of shifting the whole array.

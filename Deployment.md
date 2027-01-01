@@ -23,8 +23,15 @@ Only the `v0.0.7` deployment has a published git tag in this repository (`v0.0.7
 
 Local (Anvil):
 
+Start Anvil in one terminal and keep it running:
+
 ```bash
 anvil --host 127.0.0.1 --chain-id 31337
+```
+
+Then run the deploy script in a second terminal:
+
+```bash
 make deploy-anvil
 ```
 
@@ -42,4 +49,4 @@ make deploy
 
 1. create a git tag for the deployed version;
 2. add a new row to the table above with the deployment addresses and constructor parameters;
-3. confirm the addresses in this file and in `README.md` match the broadcast output.
+3. for a Sepolia deployment, confirm the addresses in this file and in `README.md` match the broadcast output. For local or other networks, record the addresses in this file without replacing the README's Sepolia addresses.
