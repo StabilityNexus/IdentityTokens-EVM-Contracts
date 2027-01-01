@@ -89,6 +89,7 @@ The smart contracts are currently deployed on the Ethereum **Sepolia Testnet**:
 
 ---
 
+
 ## 🔄 Workflow
 
 For the contribution flow, see the contribution guide:
@@ -97,6 +98,7 @@ For the contribution flow, see the contribution guide:
 
 ---
 
+=======
 ## 🧭 Architecture
 
 For the module split, token ID format, storage layout, and a small diagram of how the contracts fit together, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

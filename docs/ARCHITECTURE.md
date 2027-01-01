@@ -2,6 +2,21 @@
 
 This is a short map of how the contracts in this repo fit together. For the full behavior, follow the source files linked below.
 
+```mermaid
+flowchart LR
+  IdentitySystem["IdentitySystem<br/>ERC-721"]
+  DevFeeModule["DevFeeModule"]
+  AttestationModule["AttestationModule"]
+  FlagModule["FlagModule"]
+  ProfileSystem["ProfileSystem"]
+
+  IdentitySystem -->|inherits| DevFeeModule
+  IdentitySystem -->|inherits| AttestationModule
+  IdentitySystem -->|inherits| FlagModule
+  ProfileSystem -->|mintProfileToken| IdentitySystem
+  IdentitySystem -->|cleanupBurnedProfile on burn| ProfileSystem
+```
+
 ## Contract layout
 
 - [`src/IdentitySystem.sol`](../src/IdentitySystem.sol) is the main ERC-721 contract. It inherits [`DevFeeModule`](../src/modules/DevFeeModule.sol), [`AttestationModule`](../src/modules/AttestationModule.sol), and [`FlagModule`](../src/modules/FlagModule.sol). It creates root and sub tokens, mints profile tokens when `ProfileSystem` asks it to, keeps wallet and root token indexes, and builds `tokenURI`.
@@ -43,3 +58,11 @@ IdentitySystem keeps the main on chain indexes:
 - `hasProfile` tracks whether a wallet currently holds a profile; `getProfileTokenId(wallet)` scans that wallet's `walletTokens` list to find the current profile token.
 
 Flag state and lifetime attestation counters (`isFlagged`, `flagCount`, `totalAttestationCount`, `revokedCount`) are stored on the token record in `IdentitySystem` (`tokens[tokenId]`) and are removed when the token is burned. `totalAttestationCount` only counts eligible roots for auto-flag logic, not every attestation. The active attestation count is not stored on the token record; `getActiveAttestationCount` calculates it from the attestation records kept by `AttestationModule`. Those attestation records and the module's flagged/counted tracking remain after a burn.
+
+## Facts and trust
+
+The contracts record facts, and each app decides who to trust.
+
+## Upgrades
+
+Nothing is upgradeable. There is no proxy or upgrade hook. Each version is deployed fresh at a new address, so identities, profiles, attestations, and dev fee settings start empty.
