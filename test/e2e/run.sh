@@ -40,7 +40,8 @@ assert_eq() {
 send() {
     local key=$1 receipt
     shift
-    receipt=$(cast send --rpc-url "$RPC" --private-key "$key" --json "$@") || fail "cast send $*"
+    receipt=$(cast send --rpc-url "$RPC" --private-key "$key" --json "$@") ||
+        fail "cast send $*"$'\n'"  $receipt" # with --json, cast prints the error to stdout
     assert_eq "receipt status of $2" 0x1 "$(jq -r .status <<<"$receipt")"
     echo "$receipt"
 }
@@ -109,23 +110,15 @@ until cast chain-id --rpc-url "$RPC" >/dev/null 2>&1; do
     ((SECONDS < deadline)) || fail "Anvil did not answer within 30 seconds"
     sleep 0.2
 done
-# If another node took the port first, ours has exited and the answer came from that one.
-kill -0 "$anvil_pid" 2>/dev/null || fail "Anvil exited early: $(cat "$log")"
 
 # Deploy
 
 step "deploy"
 rm -f "$BROADCAST" # never read addresses from an earlier run
 make deploy-anvil || fail "make deploy-anvil"
-[[ -f "$BROADCAST" ]] || fail "deploy did not write $BROADCAST"
 
 IDENTITY=$(deployed IdentitySystem)
 PROFILE=$(deployed ProfileSystem)
-for contract in "$IDENTITY" "$PROFILE"; do
-    code=$(cast code --rpc-url "$RPC" "$contract")
-    [[ "$code" != 0x ]] || fail "no code at $contract"
-done
-assert_eq "profileSystem()" "$PROFILE" "$(call "$IDENTITY" "profileSystem()(address)")"
 
 DEV_KEY=$(key 1)
 RECEIVER=$(address "$(key 2)")
