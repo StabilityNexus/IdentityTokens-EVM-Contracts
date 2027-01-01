@@ -40,6 +40,6 @@ IdentitySystem keeps the main on chain indexes:
 - `tokens` stores token records by token id.
 - `walletTokens` and `rootToTokenIds` store token id lists per wallet and per root.
 - `_walletTokenIndex` and `_rootTokenIndex` store the array position for each token id, so removals use swap and pop in O(1) instead of shifting the whole array.
-- `hasProfile` and `walletToProfileTokenId` track the current profile token for a wallet.
+- `hasProfile` tracks whether a wallet currently holds a profile; `getProfileTokenId(wallet)` scans that wallet's `walletTokens` list to find the current profile token.
 
 Attestation and flag state lives in the modules (`AttestationModule`, `FlagModule`) and uses the same token/root ids managed by `IdentitySystem`.
