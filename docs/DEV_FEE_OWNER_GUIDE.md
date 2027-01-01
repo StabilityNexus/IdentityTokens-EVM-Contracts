@@ -2,7 +2,7 @@
 
 > This guide matches the dev fee shipped in DIT `v0.0.7`. For deployed contract addresses, see [`../README.md`](../README.md) and [`../Deployment.md`](../Deployment.md).
 >
-> Note: `v0.0.7` is not verified on Sepolia Etherscan yet, so the Write Contract tab may not be available there until verification is done. Use the website flow when possible, or verify the deployment first.
+> Note: `v0.0.7` is deployed on Sepolia, but it may not be verified on Sepolia Etherscan yet. If the explorer does not show a Write Contract tab, use the website flow or verify the contracts first.
 
 ## What this is
 
@@ -86,7 +86,7 @@ Until step 3 is done, the current wallet stays dev. To cancel a proposal, click 
   - If it's lost, nobody can withdraw the donations waiting in the contracts or change these settings. DIT itself keeps working normally.
   - If it's stolen, the thief can withdraw what's waiting. Withdrawing regularly keeps that amount small.
   - A multisig wallet (for example a Safe) as dev protects against a single stolen key. You can move the dev role to one at any time with the handover above.
-- **Without the website:** the contracts are verified on the network's block explorer (Etherscan for Ethereum, Blockscout for Ethereum Classic). You can do the same actions from the contract's **Write Contract** tab:
+- **Without the website:** when the contracts are verified on the network's block explorer (Etherscan for Ethereum, Blockscout for Ethereum Classic), you can do the same actions from the contract's **Write Contract** tab. If a deployment is not verified yet, verify it first (for example with `forge verify-contract` or the explorer verification UI) and then use the Write Contract tab:
   - `withdrawDevFees`
   - `setDevFee` (the percentage, for example `100`)
   - `setDevFeeReceiver`

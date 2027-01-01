@@ -30,7 +30,7 @@ Root tokens are soulbound. Profile tokens move in two steps: the holder offers t
 
 `ProfileSystem` stores profile metadata in `profiles[tokenId]` and keeps lookups such as `usernameTaken`, `usernameToProfileTokenId`, and `hasMintedProfile`. A profile needs a valid, unique username (3 to 32 chars, `a-z`, `0-9`, `.`, `_`). The username is permanent; other profile fields can be updated through `updateProfile`, and custom links are read in pages with `getLinks`.
 
-When a profile is burned, IdentitySystem clears the token ownership/index data and ProfileSystem clears the profile record and username mappings. The username can be registered again later, but `hasMintedProfile` stays true, so the same wallet cannot create a new profile.
+When a profile is burned, IdentitySystem clears the token ownership/index data and ProfileSystem clears the profile record and username mappings. The username can be registered again later. `hasMintedProfile` is set when a wallet creates a profile and stays true, so the wallet that created a profile cannot create another one. A wallet that only received a profile by transfer and then burned it can still create its first profile if it never created one before.
 
 ## Storage layout notes
 
@@ -42,4 +42,4 @@ IdentitySystem keeps the main on chain indexes:
 - `_walletTokenIndex` and `_rootTokenIndex` store the array position for each token id, so removals use swap and pop in O(1) instead of shifting the whole array.
 - `hasProfile` tracks whether a wallet currently holds a profile; `getProfileTokenId(wallet)` scans that wallet's `walletTokens` list to find the current profile token.
 
-Flag and attestation counts (`isFlagged`, `flagCount`, total/active attestations) are stored on the token record in `IdentitySystem` (`tokens[tokenId]`) and are removed when the token is burned. The modules keep the attestation list and the records of who already flagged or was counted for auto-flag logic.
+Flag state and lifetime attestation counters (`isFlagged`, `flagCount`, `totalAttestationCount`, `revokedCount`) are stored on the token record in `IdentitySystem` (`tokens[tokenId]`) and are removed when the token is burned. `totalAttestationCount` only counts eligible roots for auto-flag logic, not every attestation. The active attestation count is not stored on the token record; `getActiveAttestationCount` calculates it from the attestation records kept by `AttestationModule`. Those attestation records and the module's flagged/counted tracking remain after a burn.

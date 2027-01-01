@@ -23,6 +23,8 @@ Only the `v0.0.7` deployment has a published git tag in this repository (`v0.0.7
 
 Use the deployment steps in [README.md](README.md#4-deploy-locally) (local Anvil) and [README.md](README.md#5-configure-testnet-or-live-deployment) (testnet or live). The README keeps the full command order and safety notes in one place.
 
+For verification, pass the explorer verification flags to `forge script` through `FLAGS` during deployment, or verify later with `forge verify-contract` using the deployed address and constructor arguments. Existing deployments (including Sepolia `v0.0.7`) should also be verified before relying on the explorer's Write Contract tab.
+
 **Note to developers:** after making a new deployment, please:
 
 1. create a git tag for the deployed version;
