@@ -1,0 +1,75 @@
+name: Bug Report
+description: Report a contract or tooling bug
+title: "[BUG]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please describe the bug and include a minimal failing test or call sequence if available. Do not post private keys or RPC credentials.
+
+  - type: textarea
+    id: bug-description
+    attributes:
+      label: Bug Description
+      description: What happened, and what did you expect instead?
+      placeholder: Describe the actual and expected behavior...
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to Reproduce
+      description: Include a minimal Forge test, contract call sequence, or command when possible.
+      placeholder: |
+        1. Create the required roots or tokens.
+        2. Call the affected function with the relevant inputs.
+        3. Show the revert, event, or state that differs from expectations.
+    validations:
+      required: false
+
+  - type: textarea
+    id: logs-screenshots
+    attributes:
+      label: Logs and Screenshots
+      description: Add a Forge trace, revert output, transaction link, or screenshot if relevant.
+      placeholder: Paste relevant output or links here...
+    validations:
+      required: false
+
+  - type: textarea
+    id: environment-details
+    attributes:
+      label: Environment Details
+      description: Provide the network, contract version or commit, and tool versions when relevant.
+      placeholder: |
+        - Network: local Foundry / Anvil / Sepolia / other
+        - Contract version or commit:
+        - Foundry version:
+    validations:
+      required: false
+
+  - type: dropdown
+    id: impact
+    attributes:
+      label: Impact
+      description: How severe is this bug?
+      options:
+        - Critical - Application is unusable
+        - High - Major feature is broken
+        - Medium - Feature works but has issues
+        - Low - Minor inconvenience
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: terms
+    attributes:
+      label: Code of Conduct
+      description: By submitting this issue, you agree to follow our Code of Conduct and join our Discord.
+      options:
+        - label: I have joined the [Discord server](https://discord.gg/hjUhu33uAn) and will post updates there
+          required: true
+        - label: I have searched existing issues to avoid duplicates
+          required: true

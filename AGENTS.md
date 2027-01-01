@@ -1,276 +1,29 @@
-# AGENTS.md — Developer & AI Agent Guidelines
+# Agent guide
 
-This repository contains smart contracts powering the **IdentityTokens-EVM** protocol under [Stability Nexus](https://stability.nexus/). It is built with Solidity, Foundry, and OpenZeppelin contracts.
+This is one Foundry project. Start with the [architecture guide](docs/ARCHITECTURE.md), relevant source and tests, and [contribution guide](Contributing.md).
 
----
+## Setup and checks
 
-## 1. Project Overview & Architecture
+- Run `make setup` to restore npm packages and Git-pinned submodules. Do not use `forge install` or `make all` for setup.
+- Local builds and tests need no `.env`. For live deployment, run `make env`, set `RPC_URL` and `PRIVATE_KEY`, and use `make deploy`. `make deploy-anvil` uses Anvil's public test accounts.
+- Use `make test` for the suite, `make fmt-check` for Prettier, and `make lint` for Solhint and Foundry lint. Prettier is the Solidity formatter; do not run `forge fmt` on this repo.
+- `make gas-check` compares deterministic tests with `.gas-snapshot` using the CI profile. It excludes `test_Fuzz` and `invariant_` tests; use Foundry v1.11.0 for an exact local comparison.
+- Unit and invariant tests share [`BaseTest`](test/utils/BaseTest.sol) for contract setup and root, token, profile, and aged-attester helpers. Reuse it and call `super.setUp()` when overriding setup.
+- For new tests, use [test-gap-check](.agents/skills/test-gap-check/SKILL.md) to compare existing coverage and show a regression the new test would catch.
 
-### Purpose
-IdentityTokens-EVM is a decentralized identity protocol on EVM-compatible blockchains. It allows users to self-issue soulbound root identity tokens and non-soulbound/transferable identity and profile tokens (ERC-721 based DIT tokens) with customizable, editable metadata (name, username, nationality, social links, avatar, any number of custom links). The protocol features peer attestation with time clamping and revocation, trust flagging with auto-flag thresholds, and username-based profile resolution.
+## Contract behavior to preserve
 
-### Core Architecture & Directory Map
+- `IdentitySystem` owns ERC-721 tokens. Root identities cannot transfer or burn. Sub-tokens transfer through `transferToken`; profile tokens move only after an offer through `transferToken` and acceptance through `acceptProfileTransfer`. Raw ERC-721 transfers are blocked.
+- A profile recipient needs a root identity and cannot already hold a profile. `ProfileSystem.hasMintedProfile` permanently prevents a wallet from minting a second profile, even after transfer or burn.
+- Profile usernames must be unique, 3–32 bytes, and use only lowercase `a-z`, digits, `.` or `_`. They cannot be edited; burning the profile releases the username. Custom links can be appended across calls; gas limits how many fit in one call, not the total.
+- Attestation duration has no three-year cap. `attestToken` clamps expiry to the token's expiry when set. An attester cannot attest a token they created or currently hold.
+- Manual flagging requires a root at least 30 days old. Auto-flagging uses distinct attesters whose roots were established when they attested: at least 20 counted attesters and at least one-third counted revokers. Manual and automatic flags both increment `flagCount`; only automatic flagging sets `isFlagged`.
+- `getWalletTokens` follows the current holder; `getTokensForRoot` follows the root that created the token, even after transfer. Both indexes must drop a burned token.
+- `formatTokenId` has a matching implementation in the separate [frontend repository's `lib/tokenId.ts`](https://github.com/StabilityNexus/IdentityTokens-EVM-Frontend/blob/main/lib/tokenId.ts); check both sides when changing token ID formatting.
+- Keep shared types, errors, and events in `src/libraries/`. Do not edit generated output or vendored dependencies.
 
-- **`src/` — Core Smart Contracts**
-  - [`src/IdentitySystem.sol`](src/IdentitySystem.sol): Core contract inheriting `ERC721`, [`DevFeeModule`](src/modules/DevFeeModule.sol), [`AttestationModule`](src/modules/AttestationModule.sol), and [`FlagModule`](src/modules/FlagModule.sol). Manages soulbound root identities, sub-token issuance, transfer permissions (a profile token moves in two steps: `transferToken` offers it, the recipient calls `acceptProfileTransfer`, and the holder can `cancelProfileTransfer` before that), wallet/root token indexing, on-chain `tokenURI` labels, and integration with `ProfileSystem`.
-    - **Token IDs:** each type has its own counter (`minted[TokenType]`). `id = (type + 1) * 1e10 + (serial * MIX + type * SALT) % 1e10`, so `tokenTypeOf(id)` decodes the type with no storage, and `formatTokenId(id)` gives the UI form `id-`/`tk-`/`pf-` + 10 digits (e.g. `29321932540` → `tk-9321932540`). The frontend mirrors this in `dit/lib/tokenId.ts`.
-  - [`src/ProfileSystem.sol`](src/ProfileSystem.sol): Standalone system for profile metadata management, username registration/validation (`a-z`, `0-9`, `.`, `_`), profile metadata mapping (`DataTypes.ProfileMetadata`), per-field and per-link edits via `updateProfile` (username is permanent), an unbounded custom-link list edited by index and read in pages (`getLinks`), and username/metadata release upon token burn (links stay in storage, but `getLinks` returns nothing for a burned profile).
-  - [`src/modules/DevFeeModule.sol`](src/modules/DevFeeModule.sol): Abstract module for the optional donation to AOSSIE. Every user action in both contracts is `payable` and accepts any amount; the ETH stays in the contract. `devFee` is a percentage of the transaction's gas fee (100 = equal to it, capped at `MAX_DEV_FEE` = 5000) that frontends use to compute the donation. Only `dev` can `setDevFee`, `setDevFeeReceiver`, hand the role over with `proposeDev` → `acceptDev`, and call `IdentitySystem.withdrawDevFees()`, which also sweeps `ProfileSystem` (`sweepDevFees`) and sends everything to `devFeeReceiver`.
-  - [`src/modules/AttestationModule.sol`](src/modules/AttestationModule.sol): Abstract module handling time-bound peer attestations (up to 3 years max), attestation clamping based on token expiration, active attestation queries, and revocations. Neither a token's creator nor its current holder can attest it.
-  - [`src/modules/FlagModule.sol`](src/modules/FlagModule.sol): Abstract module managing manual flagging by root identities and automated flagging on revocation (auto-flags once when a token has at least 20 lifetime attesters and at least 1/3 of them have revoked; manual flags only increment `flagCount`). Only roots at least `MIN_ROOT_AGE` (30 days) old can flag, and only their attestations and revokes count toward auto-flag.
-  - [`src/libraries/DataTypes.sol`](src/libraries/DataTypes.sol): Shared data structures: `TokenType` enum (`ROOT`, `SUB`, `PROFILE`), `RootIdentity`, `Token`, `RootIdentityView`, `Attestation`, `AttesterView`, `ProfileMetadata`, and the profile-edit types `ProfileField`, `FieldUpdate`, `ProfileLink`, `LinkUpdate`.
-  - [`src/libraries/Errors.sol`](src/libraries/Errors.sol): Centralized custom Solidity error definitions organized by subsystem (Transfer, Identity, Profile, Token, Attestation, Flag, Admin, Dev fee).
-  - [`src/libraries/Events.sol`](src/libraries/Events.sol): Centralized Solidity event declarations (`RootIdentityCreated`, `ProfileCreated`, `ProfileUpdated`, `ProfileTransferOffered`, `ProfileTransferCancelled`, `TokenCreated`, `TokenTransferred`, `TokenBurned`, `AttestationGiven`, `AttestationRevoked`, `TokenFlagged`, `TokenAutoFlagged`, `ProfileSystemSet`, `DevFeeSet`, `DevFeeReceiverSet`, `DevTransferProposed`, `DevTransferred`, `DevFeesWithdrawn`).
+## Contributions
 
-- **`script/` — Deployment & Maintenance**
-  - [`script/Deploy.s.sol`](script/Deploy.s.sol): Foundry deployment script deploying `IdentitySystem` and `ProfileSystem`, and wiring `setProfileSystem`.
-  - [`script/HelperConfig.s.sol`](script/HelperConfig.s.sol): Network configuration. Anvil (31337) uses fixed local accounts; any other chain reads `PRIVATE_KEY`, plus optional `DEV`, `DEV_FEE_RECEIVER` (both default to the AOSSIE wallet) and `DEV_FEE` (default 100).
-
-- **`test/` — Automated Test Suite**
-  - [`test/utils/BaseTest.sol`](test/utils/BaseTest.sol): Shared `setUp` that deploys and wires both contracts, plus small helpers (`_root`, `_token`, `_profile`, `_meta`, `_ageRoots`, `_createAttesters`).
-  - [`test/unit/`](test/unit): One file per feature: `RootIdentity`, `Token`, `TokenIds`, `Attestation`, `AttestationViews`, `Flag`, `Profile`, `ProfileEdit`, `ProfileTransfer` and `DevFee` (donations, withdrawal, dev-only settings and the two-step dev handover).
-  - [`test/integration/Deploy.t.sol`](test/integration/Deploy.t.sol): Runs `Deploy` in Foundry's test EVM with Anvil's chain ID and checks `HelperConfig` reads the deployer key and dev-fee settings from the environment on other chains.
-  - [`test/integration/EvmCompat.t.sol`](test/integration/EvmCompat.t.sol): Fails if the deployed code uses an opcode Ethereum Classic lacks (Cancun's `MCOPY`, `TLOAD`, `TSTORE`, `BLOBHASH`, `BLOBBASEFEE`).
-
-- **`docs/` — System Workflows**
-  - [`docs/WORKFLOWS.md`](docs/WORKFLOWS.md): Visual and structural workflow guides.
-  - [`docs/UserFlow.md`](docs/UserFlow.md): Detailed user interaction sequences.
-
----
-
-## 2. Setup & Environment
-
-### Tool Requirements & Versions
-- **Node.js**: `>= 18.0.0` (used for Prettier formatting and Solhint linting)
-- **Foundry Toolchain**: `forge`, `cast`, `anvil` (installed via `foundryup`)
-- **Solidity Compiler (`solc`)**: `0.8.24` (configured in [`foundry.toml`](foundry.toml))
-- **Package Managers**: `npm` (Node dependencies) & `git submodules` (Foundry libraries in `lib/`)
-
-### Installation Steps
-
-1. **Install Foundry (if needed):**
-   ```bash
-   curl -L https://foundry.paradigm.xyz | bash
-   foundryup
-   ```
-
-2. **Restore pinned dependencies:**
-   ```bash
-   make setup
-   ```
-   This uses `npm ci` and the submodule commits recorded by Git. Run `make env` only when you need a local `.env` template for a live or testnet deployment.
-
-### Environment Variables (`.env`)
-Local build, test, and Anvil deployment need no `.env`. For testnet or live deployment, run `make env`, then set `RPC_URL` and `PRIVATE_KEY` in the copied file. Optional `DEV`, `DEV_FEE_RECEIVER`, and `DEV_FEE` values and their defaults are documented in `.env.example`. Keep comments on separate lines because Make includes `.env`.
-
----
-
-## 3. Build, Run, and Test Commands
-
-### Smart Contract Compilation
-- **Build contracts:**
-  ```bash
-  forge build
-  ```
-  *(or `npm run build` / `make build`)*
-
-- **Check contract sizes:**
-  ```bash
-  forge build --sizes
-  ```
-
-- **Clean build artifacts:**
-  ```bash
-  forge clean
-  ```
-  *(or `make clean`)*
-
-### Running Tests
-- **Run all tests:**
-  ```bash
-  forge test
-  ```
-  *(or `make test`)*
-
-- **Run tests with gas report:**
-  ```bash
-  forge test --gas-report
-  ```
-
-- **Run tests with high verbosity (stack traces & logs):**
-  ```bash
-  forge test -vvv
-  # or for maximum verbosity:
-  forge test -vvvv
-  ```
-
-- **Run a single test by name:**
-  ```bash
-  forge test --match-test test_CreateProfile
-  ```
-
-- **Run tests in a single contract or file:**
-  ```bash
-  forge test --match-contract FlagTest
-  forge test --match-path test/unit/Flag.t.sol
-  ```
-
-### Code Formatting & Linting
-- **Format all Solidity files (Prettier):**
-  ```bash
-  npm run sol-fmt-all
-  ```
-
-- **Format a single file:**
-  ```bash
-  npm run sol-fmt
-  ```
-
-- **Check Solidity code formatting (CI check):**
-  ```bash
-  npm run sol-check-all
-  ```
-
-- **Run Solhint (CI gate) and Foundry lint:**
-  ```bash
-  make lint
-  ```
-
-- **Run Slither static analysis:**
-  ```bash
-  slither .
-  ```
-
-### Deployment Commands
-- **Deploy to local Anvil node:**
-  ```bash
-  make deploy-anvil
-  ```
-
-- **Deploy to live network (uses `.env` settings):**
-  ```bash
-  make deploy
-  ```
-  The script is chain agnostic: `RPC_URL` picks the chain (Ethereum, Ethereum Classic, or a testnet such as Sepolia or Mordor). Each chain gets its own independent deployment, with its own `dev`, `devFee` and donations. Extra `forge script` flags go in `FLAGS`:
-  ```bash
-  # Ethereum: verify on Etherscan
-  make deploy FLAGS="--verify"
-  # Ethereum Classic has no EIP-1559, so send legacy transactions; verify on Blockscout
-  make deploy FLAGS="--legacy --verify --verifier blockscout --verifier-url https://etc.blockscout.com/api/"
-  ```
-
----
-
-## 4. Code Style & Conventions
-
-### Formatting Standards
-- **Compiler Version**: Fixed to `pragma solidity ^0.8.24;`
-- **Formatter**: Prettier with `prettier-plugin-solidity` is the single Solidity formatter; `forge fmt` is not used.
-- **Line Length**: `120` characters ([`.prettierrc`](.prettierrc))
-- **Indentation**: 4 spaces, no tabs (`useTabs: false`)
-- **Quotes**: Double quotes (`"`)
-
-### Naming Conventions
-- **Contracts / Libraries / Interfaces**: PascalCase (e.g. `IdentitySystem`, `ProfileSystem`, `DataTypes`)
-- **Internal / Private Variables & Functions**: Leading underscore `_` (e.g. `_nextId`, `_internalTransferActive`, `_validateUsername`)
-- **Public / External Functions & Storage Mappings**: camelCase (e.g. `createRootIdentity`, `ownerToRootId`)
-- **Enums & Structs**: PascalCase types (`TokenType`, `ProfileMetadata`); UPPERCASE enum values (`ROOT`, `SUB`, `PROFILE`)
-- **Custom Errors**: PascalCase error names starting with action or condition (e.g. `AlreadyHasRoot`, `ProfileUsernameTaken`, `RootNonTransferable`)
-
-### Structural & Architectural Idioms
-- **Centralized Types, Errors & Events**:
-  - All struct definitions must live in [`src/libraries/DataTypes.sol`](src/libraries/DataTypes.sol).
-  - All custom revert errors must live in [`src/libraries/Errors.sol`](src/libraries/Errors.sol).
-  - All events must live in [`src/libraries/Events.sol`](src/libraries/Events.sol).
-- **O(1) Array Maintenance**: Use swap-and-pop with index tracking mappings (`_walletTokenIndex`, `_rootTokenIndex`) when removing token IDs from dynamic arrays.
-- **Transfer Restrictions**: Direct ERC721 transfers are disabled; transfers must route through system-controlled internal methods (`_internalTransferActive`). `ROOT` identity tokens are non-transferable (soulbound).
-
----
-
-## 5. Testing Guidelines
-
-### Framework & Setup
-- Primary framework is **Foundry** (`forge-std`).
-- Test contracts extend `Test` from `forge-std/Test.sol`. Unit tests do it through `BaseTest` ([`test/utils/BaseTest.sol`](test/utils/BaseTest.sol)), which holds the shared setup and helpers.
-- Tests live in [`test/unit/`](test/unit) (one file per feature), [`test/integration/`](test/integration), and [`test/invariant/`](test/invariant), with the file extension `.t.sol`.
-
-### Test Writing Conventions
-- **Success Case Tests**: `test_<FunctionName>_<Scenario>()`
-  - Example: `test_CreateProfile()`, `test_AttestToken_3YearDuration()`
-- **Failure / Revert Case Tests**: `test_RevertIf_<FunctionName>_<Reason>()`
-  - Example: `test_RevertIf_CreateProfile_AlreadyMinted()`, `test_RevertIf_TransferToken_Root()`
-- **Assertions & Cheats**: Use `vm.prank(address)`, `vm.expectRevert(Errors.<ErrorName>.selector)`, `vm.expectEmit(...)`, `assertEq(...)`, `assertTrue(...)`.
-- **Fuzzing**: Standard fuzz tests run 256 iterations locally and 1000 iterations in CI (`profile.ci.fuzz`). Stateful invariant tests use the bounds in `foundry.toml`.
-
----
-
-## 6. Git & PR Conventions
-
-### Workflow Rules
-1. **Issue Assignment First**: You **must** get an issue assigned to you before writing code.
-2. **Discord Architecture Discussion**: Major architectural, storage, or logic changes **must** be discussed on Discord before implementation.
-3. **Branch Naming Scheme**:
-   - `feature/<short-description>` (or `feat/<short-description>`)
-   - `fix/<short-description>`
-   - `refactor/<short-description>`
-   - `docs/<short-description>`
-   - `chore/<short-description>`
-
-### Commit Message Format
-Follow Conventional Commits:
-```
-<type>(<scope>): <short description>
-```
-*Examples:*
-- `feat(profile): add username to profile token id mapping`
-- `fix(errors): add OnlyIdentitySystem custom error`
-- `refactor: optimize array removal with swap-and-pop`
-- `docs: update NatSpec comments`
-
-### Pull Request Guidelines
-- Always link the target issue (`Closes #<issue-number>`).
-- Include a detailed description of changes, motivation, security impact, and gas changes.
-- Run the relevant checks before requesting review:
-  - `npm run sol-check-all` (Solidity formatting)
-  - `npm run sol-lint` (Solidity linting)
-  - `forge build --sizes` (Contract compilation & size limits)
-  - `forge test -vvv` (Test suite execution)
-  - `make gas-check` (Exact gas snapshot check for deterministic tests; Foundry v1.11.0)
-  - `slither .` (Additional static analysis; its CI job is informational)
-
----
-
-## 7. Do's and Don'ts (Gotchas & Security)
-
-### DO's
-- **DO** run `npm run sol-fmt-all` and `npm run sol-lint` before pushing code.
-- **DO** write unit and revert tests for any modified or new contract logic.
-- **DO** document all external/public functions using standard NatSpec comments (`@notice`, `@param`, `@return`).
-- **DO** enforce strict username rules: 3–32 chars, restricted to lowercase `a-z`, `0-9`, `.`, `_`.
-- **DO** keep error definitions in `Errors.sol` and event definitions in `Events.sol`.
-- **DO** make every new user action `payable`, so it can carry the optional donation (any amount).
-- **DO** keep `test/integration/EvmCompat.t.sol` passing: OpenZeppelin 5.5 needs `evm_version = cancun` to compile, but the deployed code must also run on Ethereum Classic, which stops at Shanghai.
-
-### DON'Ts
-- **DON'T** edit auto-generated build files or directories ([`out/`](out), [`cache/`](cache), [`broadcast/`](broadcast)).
-- **DON'T** modify external dependencies in [`lib/`](lib) or [`node_modules/`](node_modules).
-- **DON'T** declare custom errors or events inline inside contract files.
-- **DON'T** allow transfer of `ROOT` identity tokens — root identities are strictly soulbound.
-- **DON'T** allow multiple profiles per wallet (`hasMintedProfile` is a permanent guard).
-- **DON'T** push code that fails formatting (`npm run sol-check-all`).
-
----
-
-## 8. Dependencies & Core Libraries
-
-| Dependency | Purpose | Version / Source |
-| :--- | :--- | :--- |
-| **Solidity** | Smart Contract Programming Language | `^0.8.24` |
-| **OpenZeppelin Contracts** | ERC-721 base implementations & security standards | `v5.5.0`, pinned Foundry submodule only ([`lib/openzeppelin-contracts`](lib/openzeppelin-contracts)); not an npm dependency |
-| **Forge Standard Library** | Testing framework & cheatcodes (`forge-std`) | `v1.14.0` ([`lib/forge-std`](lib/forge-std)) |
-| **Prettier & Plugin Solidity**| Code formatting | `prettier ^3.8.1`, `prettier-plugin-solidity ^2.2.1` |
-| **Solhint** | Solidity linting enforced in CI | `solhint ^5.2.0` |
-| **Foundry lint** | Additional Solidity linting | `forge lint` |
-| **Slither** | Static security analyzer | `crytic/slither-action@v0.3.0` |
-
----
+- Follow the issue assignment and discussion process in [Contributing.md](Contributing.md). Discuss changes that affect contributor workflows on the issue before coding.
+- Keep PRs focused and linked to an issue. Describe validation and any ABI, storage, gas, security, deployment, or frontend impact; say when an area is unaffected.
+- Self-review the complete diff, then use [fresh-diff-review](.agents/skills/fresh-diff-review/SKILL.md) in a separate session or with a reviewer that did not write the change before requesting maintainer review.
