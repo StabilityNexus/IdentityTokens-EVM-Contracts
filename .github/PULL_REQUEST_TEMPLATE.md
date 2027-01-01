@@ -35,5 +35,5 @@ I have used the following AI models and tools: TODO
 - [ ] I have updated relevant tests and documentation, or explained why they are unnecessary.
 - [ ] I have run the relevant checks and recorded their results above.
 - [ ] I have described any ABI, gas snapshot, frontend, security, and deployment impact above.
-- [ ] I have read the [contribution guidelines](../CONTRIBUTING.md) and filled out this template.
+- [ ] I have read the [contribution guidelines](https://github.com/StabilityNexus/IdentityTokens-EVM-Contracts/blob/main/CONTRIBUTING.md) and filled out this template.
 - [ ] I will address actionable reviewer feedback, including CodeRabbit comments.

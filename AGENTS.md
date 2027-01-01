@@ -1,6 +1,6 @@
 # Agent guide
 
-This is one Foundry project. Start with the [architecture guide](docs/ARCHITECTURE.md), [setup guide](SETUP.md), relevant source and tests, and [contribution guide](CONTRIBUTING.md).
+This is one Foundry project. Start with the [setup guide](SETUP.md), relevant source and tests, and [contribution guide](CONTRIBUTING.md).
 
 ## Setup and checks
 
