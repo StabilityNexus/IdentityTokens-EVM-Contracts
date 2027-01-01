@@ -4,7 +4,9 @@
 
 1. Search existing issues. If needed, open one describing the problem, expected behavior, and technical approach.
 2. Ask to be assigned and wait for maintainer approval before starting. Discuss major changes with maintainers on [Discord](https://discord.gg/eqYhuFzuKN), including storage and security implications.
-3. Follow [SETUP.md](SETUP.md) to install dependencies, build, test, and deploy. Create a focused branch from the current base.
+3. Fork the repository on GitHub, then clone your fork: `git clone https://github.com/YOUR-USERNAME/IdentityTokens-EVM-Contracts.git`.
+4. In the cloned repository, add the original repository as a remote: `git remote add upstream https://github.com/StabilityNexus/IdentityTokens-EVM-Contracts.git`.
+5. Follow [SETUP.md](SETUP.md) to install dependencies, build, test, and deploy. Create a focused branch from the current base.
 
 ## Make the change
 

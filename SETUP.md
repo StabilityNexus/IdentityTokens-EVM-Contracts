@@ -16,7 +16,7 @@ To build, test, and deploy the smart contracts, ensure the following tools are i
 
 ### 1. Clone the Repository
 
-Clone the project and navigate into the root directory:
+Contributors should fork first and add the `upstream` remote as described in [CONTRIBUTING.md](CONTRIBUTING.md). For a read-only local checkout, clone the project and navigate into the root directory:
 
 ```bash
 git clone https://github.com/StabilityNexus/IdentityTokens-EVM-Contracts.git

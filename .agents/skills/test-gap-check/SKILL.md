@@ -7,7 +7,7 @@ description: Evaluate a proposed new contract, integration, fuzz, or invariant t
 
 Read the proposed behavior, the affected contract code, and nearby unit, integration, fuzz, and invariant tests. Reuse `test/utils/BaseTest.sol` helpers when implementing a justified test.
 
-Identify a concrete plausible regression. Temporarily break the relevant line in `src/`, run the existing tests to confirm they still pass, then run the proposed test to confirm it fails. Restore the source line and verify the test passes. If no such mutation exists, narrow or drop the proposed test. Never leave the mutation in the final diff.
+Identify a concrete plausible regression. Temporarily break the code being tested, run the existing tests to confirm they still pass, then run the proposed test to confirm it fails. Restore the code and verify the test passes. If no such mutation exists, narrow or drop the proposed test. Never leave the mutation in the final diff.
 
 Choose a unit test for one behavior or boundary, a fuzz test when varied inputs may expose a missed case, or an invariant test when action ordering and state transitions matter. Use the smallest test type that catches the demonstrated regression.
 
