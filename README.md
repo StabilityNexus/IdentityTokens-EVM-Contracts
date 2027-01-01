@@ -12,7 +12,7 @@
 <!-- Organization Name -->
 <div align="center">
 
-[![Static Badge](https://img.shields.io/badge/IdentityTokens_EVM-Contracts-228B22?style=for-the-badge&label=Stability%20Nexus&labelColor=FFC517)](https://identitytokens.stability.nexus/)
+[![Static Badge](https://img.shields.io/badge/IdentityTokens_EVM-Contracts-228B22?style=for-the-badge&label=Stability%20Nexus&labelColor=FFC517)](https://dit.stability.nexus/)
 
 </div>
 
@@ -48,7 +48,7 @@
 <div align="center">
   <h1> IdentityTokens-EVM-Contracts</h1>
   <p>
-    IdentityTokens-EVM-Contracts is a decentralized identity protocol built on EVM-compatible blockchains that enables individuals to self-issue ERC-721 NFT-based identity tokens with optional profile metadata such as name, username, nationality, social links, and an avatar. Users maintain full control over their digital identities and can attest other identity tokens on-chain, creating a transparent and verifiable web of trust. The system keeps on-chain mappings between tokens, profiles, and attestation relationships, supporting multiple identity tokens per user while enabling scalable identity verification.
+    IdentityTokens-EVM-Contracts is a decentralized identity protocol built on EVM-compatible blockchains that enables individuals to self-issue ERC-721 NFT-based identity tokens and create a profile with a name, username, and other details like nationality, social links, and an avatar. Users maintain full control over their digital identities and can attest other identity tokens on-chain, creating a transparent and verifiable web of trust. The system keeps on-chain mappings between tokens, profiles, and attestation relationships, supporting multiple identity tokens per user while enabling scalable identity verification.
   </p>
 </div>
 

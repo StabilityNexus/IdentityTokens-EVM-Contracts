@@ -1,6 +1,8 @@
 # Managing DIT donations: guide for the AOSSIE wallet
 
 > This guide matches the dev fee shipped in DIT `v0.0.7`. For deployed contract addresses, see [`../README.md`](../README.md) and [`../Deployment.md`](../Deployment.md).
+>
+> Note: `v0.0.7` is not verified on Sepolia Etherscan yet, so the Write Contract tab may not be available there until verification is done. Use the website flow when possible, or verify the deployment first.
 
 ## What this is
 

@@ -21,32 +21,10 @@ Only the `v0.0.7` deployment has a published git tag in this repository (`v0.0.7
 
 ## Deploying
 
-Local (Anvil):
-
-Start Anvil in one terminal and keep it running:
-
-```bash
-anvil --host 127.0.0.1 --chain-id 31337
-```
-
-Then run the deploy script in a second terminal:
-
-```bash
-make deploy-anvil
-```
-
-Testnet or live network:
-
-```bash
-make env
-# set RPC_URL and PRIVATE_KEY in .env
-make deploy
-```
-
-`make deploy` runs `script/Deploy.s.sol:Deploy`. Pass extra Foundry flags with `FLAGS` when needed (for example `make deploy FLAGS="--legacy"` for networks that require legacy transactions, or add `--verify` flags for verification).
+Use the deployment steps in [README.md](README.md#4-deploy-locally) (local Anvil) and [README.md](README.md#5-configure-testnet-or-live-deployment) (testnet or live). The README keeps the full command order and safety notes in one place.
 
 **Note to developers:** after making a new deployment, please:
 
 1. create a git tag for the deployed version;
 2. add a new row to the table above with the deployment addresses and constructor parameters;
-3. for a Sepolia deployment, confirm the addresses in this file and in `README.md` match the broadcast output. For local or other networks, record the addresses in this file without replacing the README's Sepolia addresses.
+3. for a Sepolia deployment, update the addresses in `README.md` too.

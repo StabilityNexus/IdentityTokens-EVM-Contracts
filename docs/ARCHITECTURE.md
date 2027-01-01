@@ -30,7 +30,7 @@ Root tokens are soulbound. Profile tokens move in two steps: the holder offers t
 
 `ProfileSystem` stores profile metadata in `profiles[tokenId]` and keeps lookups such as `usernameTaken`, `usernameToProfileTokenId`, and `hasMintedProfile`. A profile needs a valid, unique username (3 to 32 chars, `a-z`, `0-9`, `.`, `_`). The username is permanent; other profile fields can be updated through `updateProfile`, and custom links are read in pages with `getLinks`.
 
-When a profile is burned, IdentitySystem clears the token ownership/index data and calls profile cleanup so the username can be released.
+When a profile is burned, IdentitySystem clears the token ownership/index data and ProfileSystem clears the profile record and username mappings. The username can be registered again later, but `hasMintedProfile` stays true, so the same wallet cannot create a new profile.
 
 ## Storage layout notes
 
@@ -42,4 +42,4 @@ IdentitySystem keeps the main on chain indexes:
 - `_walletTokenIndex` and `_rootTokenIndex` store the array position for each token id, so removals use swap and pop in O(1) instead of shifting the whole array.
 - `hasProfile` tracks whether a wallet currently holds a profile; `getProfileTokenId(wallet)` scans that wallet's `walletTokens` list to find the current profile token.
 
-Attestation and flag state lives in the modules (`AttestationModule`, `FlagModule`) and uses the same token/root ids managed by `IdentitySystem`.
+Flag and attestation counts (`isFlagged`, `flagCount`, total/active attestations) are stored on the token record in `IdentitySystem` (`tokens[tokenId]`) and are removed when the token is burned. The modules keep the attestation list and the records of who already flagged or was counted for auto-flag logic.
