@@ -65,4 +65,4 @@ The contracts record facts, and each app decides who to trust.
 
 ## Upgrades
 
-Nothing is upgradeable. There is no proxy or upgrade hook. Each version is deployed fresh at a new address, so identities, profiles, attestations, and dev fee settings start empty.
+Nothing is upgradeable. There is no proxy or upgrade hook. Each version is deployed fresh at a new address, so identities, profiles, and attestations start empty. The dev fee settings (`dev`, `devFeeReceiver`, `devFee`) are initialized from constructor arguments on each deployment, with `devFee` defaulting to 100 in the deploy script.
