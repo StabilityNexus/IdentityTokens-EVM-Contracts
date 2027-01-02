@@ -40,6 +40,7 @@ AttestationViewsTest:test_GetAttestersDetailed_ResolvesAttesterWallet() (gas: 14
 AttestationViewsTest:test_GetAttestersDetailed_ResolvesRootIdentity() (gas: 1089997)
 AttestationViewsTest:test_HasAttested() (gas: 1096725)
 AttestationViewsTest:test_HasAttested_FalseAfterBurn() (gas: 1188614)
+AutoFlagAbuseTest:test_20AgedRootsFromOneControllerAutoFlagOnSeventhRevoke() (gas: 12704720)
 DeployTest:test_Deploy_Anvil() (gas: 14929995)
 DeployTest:test_HelperConfig_LiveChain() (gas: 535576)
 DevFeeTest:test_Constructor_SetsDevFeeConfig() (gas: 31104)

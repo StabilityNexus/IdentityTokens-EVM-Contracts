@@ -1,6 +1,6 @@
-# Dev fee (donation to AOSSIE): plan
+# Dev fee (donation to AOSSIE)
 
-Status: implemented on `feat/dev-fee` in `contracts` and `dit`, not committed and not deployed. Updated 2026-10-30.
+Status: shipped in `v0.0.7` (Sepolia deployment recorded in [`../Deployment.md`](../Deployment.md)). This document keeps the original design notes and rollout record.
 The owner-facing guide is [`DEV_FEE_OWNER_GUIDE.md`](DEV_FEE_OWNER_GUIDE.md).
 
 ## 1. Goal
@@ -95,14 +95,10 @@ Every user action in dit can carry a small donation to AOSSIE (a non-profit), ab
 
   Screenshots are in `~/Desktop/ss-proof/dev-fee`.
 
-## 6. Rollout
+## 6. Rollout record
 
-1. **Order:** the dit work sits on top of the open dit PR #142 (unbounded links, v0.0.6 ABI), so #142 merges first.
-2. **Issues first:** per AGENTS.md §6, open the contracts and frontend issues and raise this on Discord.
-3. **Contracts:** PR, then merge.
-4. **Sepolia:** deploy v0.0.7, then add the Deployment.md row and the tag.
-5. **dit:** PR with the feature commit plus a separate address commit.
-6. **Owner:** hand over `DEV_FEE_OWNER_GUIDE.md` with the addresses filled in.
+1. The contracts work landed and shipped as `v0.0.7` (Sepolia addresses and constructor parameters are in [`../Deployment.md`](../Deployment.md), tag `v0.0.7` exists).
+2. The owner-facing guide is [`DEV_FEE_OWNER_GUIDE.md`](DEV_FEE_OWNER_GUIDE.md); use the deployed addresses from `README.md` / `Deployment.md` when sharing it.
 
 ## 7. Follow-ups found along the way (not part of this change)
 

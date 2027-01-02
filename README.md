@@ -12,9 +12,7 @@
 <!-- Organization Name -->
 <div align="center">
 
-[![Static Badge](https://img.shields.io/badge/IdentityTokens_EVM-Contracts-228B22?style=for-the-badge&label=Stability%20Nexus&labelColor=FFC517)](https://identitytokens.stability.nexus/)
-
-<!-- Correct deployed url to be added -->
+[![Static Badge](https://img.shields.io/badge/IdentityTokens_EVM-Contracts-228B22?style=for-the-badge&label=Stability%20Nexus&labelColor=FFC517)](https://dit.stability.nexus/)
 
 </div>
 
@@ -50,7 +48,7 @@
 <div align="center">
   <h1> IdentityTokens-EVM-Contracts</h1>
   <p>
-    IdentityTokens-EVM-Contracts is a decentralized identity protocol built on EVM-compatible blockchains that enables individuals to self-issue ERC-721 NFT-based identity tokens with optional metadata such as name, social links, age, nationality, and residence. Users maintain full control over their digital identities and can attest other identity tokens on-chain, creating a transparent and verifiable web of trust. The system ensures efficient on-chain mappings between tokens, metadata, and attestation relationships, supporting multiple identity tokens per user while enabling scalable and reliable identity verification.
+    IdentityTokens-EVM-Contracts is a decentralized identity protocol built on EVM-compatible blockchains that enables individuals to self-issue ERC-721 NFT-based identity tokens and create a profile with a name, username, and other details like nationality, social links, and an avatar. Users maintain full control over their digital identities and can attest other identity tokens on-chain, creating a transparent and verifiable web of trust. The system keeps on-chain mappings between tokens, profiles, and attestation relationships, supporting multiple identity tokens per user while enabling scalable identity verification.
   </p>
 </div>
 
@@ -73,12 +71,6 @@
     - Foundry lint (additional Solidity linting)
     - Prettier Plugin Solidity (code formatting)
 
-### 🌐 Frontend & Web3 Integration
-
-- **Wagmi:** React hooks for Ethereum interactions (wallet connection, contract reads/writes, event tracking)
-- **Ethers.js:** Ethereum library for interacting with providers and smart contracts
-- **Wallet Integration:** MetaMask, WalletConnect (via Wagmi connectors)
-
 ### 🚀 CI/CD & DevOps
 
 - **GitHub Actions:** Automated lint, build (Forge), and test workflows
@@ -97,11 +89,18 @@ The smart contracts are currently deployed on the Ethereum **Sepolia Testnet**:
 
 ---
 
+
 ## 🔄 Workflow
 
 For the contribution flow, see the contribution guide:
 
 [Contributing](CONTRIBUTING.md)
+
+---
+
+## 🧭 Architecture
+
+For the module split, token ID format, storage layout, and a small diagram of how the contracts fit together, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ---
 

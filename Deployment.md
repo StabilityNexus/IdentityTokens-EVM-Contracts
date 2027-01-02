@@ -1,8 +1,9 @@
 # Deployments
 
-All deployments of contracts in this repo, including test/beta versions, are documented in this file. 
-This file lists the addresses of the contracts that have been deployed 
-as well as the constructor parameters that have been used.
+All deployments of contracts in this repo, including test/beta versions, are documented in this file.
+This file lists the addresses of the contracts that have been deployed as well as the constructor parameters that have been used.
+
+Only the `v0.0.7` deployment has a published git tag in this repository (`v0.0.7`). Earlier rows are kept as deployment history.
 
 
 | Network | Network ID | Version | Contract `IdentitySystem.sol` Address | Contract `IdentitySystem.sol` Parameters | Contract `ProfileSystem.sol` Address | Contract `ProfileSystem.sol` Parameters | Comments |
@@ -17,6 +18,15 @@ as well as the constructor parameters that have been used.
 
 
 ---
-**Note to Developers:** After making a new deployment, please:
+
+## Deploying
+
+Use the deployment steps in [SETUP.md](SETUP.md#deploy-locally) (local Anvil) and [SETUP.md](SETUP.md#configure-testnet-or-live-deployment) (testnet or live). `SETUP.md` keeps the full command order and safety notes in one place.
+
+For verification, pass the explorer verification flags to `forge script` through `FLAGS` during deployment, or verify later with `forge verify-contract` using the deployed address and constructor arguments. Existing deployments (including Sepolia `v0.0.7`) should also be verified before relying on the explorer's Write Contract tab. To verify `v0.0.7`, check out its `v0.0.7` git tag and submodule commits (`git checkout v0.0.7 && git submodule update --init --recursive`) before running `forge verify-contract`, because `src/` and `foundry.toml` changed after that tag.
+
+**Note to developers:** after making a new deployment, please:
+
 1. create a git tag for the deployed version;
-2. add a new row to the table above with the details of the deployment.
+2. add a new row to the table above with the deployment addresses and constructor parameters;
+3. for a Sepolia deployment, update the addresses in `README.md` too.
