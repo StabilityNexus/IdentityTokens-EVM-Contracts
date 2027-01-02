@@ -56,22 +56,31 @@ Important details from the code:
 
 ### Two step profile transfer
 
+Holder actions:
+
 ```mermaid
 flowchart TD
   A["Holder calls transferToken(profileId, to)"] --> B{"Checks pass?"}
   B -->|No| X["Revert: not holder / root transfer / self transfer / zero address / recipient has no root / recipient already has profile"]
   B -->|Yes| C["Store pendingProfileTransfer<br/>emit ProfileTransferOffered"]
-  C --> D{"Recipient acts?"}
-  D -->|"acceptProfileTransfer(profileId)"| E{"Checks pass?"}
-  E -->|No| Y["Revert: no pending transfer / wrong recipient / recipient already has profile"]
-  E -->|Yes| F["Clear pending transfer<br/>move hasProfile flag<br/>move token with _moveToken<br/>emit TokenTransferred"]
-  D -->|"cancelProfileTransfer(profileId)"| G{"Checks pass?"}
-  G -->|No| Z["Revert: not holder / no pending transfer"]
-  G -->|Yes| H["Clear pending transfer<br/>emit ProfileTransferCancelled"]
-  D -->|"Holder offers to someone else"| I["Cancel old pending offer<br/>store new recipient<br/>emit cancelled + offered"]
+  C --> D{"What does the holder do next?"}
+  D -->|"cancelProfileTransfer(profileId)"| E{"Checks pass?"}
+  E -->|No| Y["Revert: not holder / no pending transfer"]
+  E -->|Yes| F["Clear pending transfer<br/>emit ProfileTransferCancelled"]
+  D -->|"transferToken(profileId, someoneElse)"| G["Cancel old offer<br/>store new recipient<br/>emit cancelled + offered"]
+  D -->|"Nothing"| H["Offer stays pending for the recipient"]
 ```
 
-Profile transfers are not a normal ERC-721 transfer. `transferToken` only creates an offer for profile tokens. The recipient must accept it with `acceptProfileTransfer`. The holder can cancel with `cancelProfileTransfer`. `acceptProfileTransfer` checks the recipient again, because the recipient may have received another profile after the offer was made.
+Recipient action:
+
+```mermaid
+flowchart TD
+  A["Recipient calls acceptProfileTransfer(profileId)"] --> B{"Checks pass?"}
+  B -->|No| X["Revert: no pending transfer / wrong recipient / recipient already has profile"]
+  B -->|Yes| C["Clear pending transfer<br/>move hasProfile flag<br/>move token with _moveToken<br/>emit TokenTransferred"]
+```
+
+Profile transfers are not a normal ERC-721 transfer. `transferToken` only creates an offer for profile tokens. Only the named recipient can accept it with `acceptProfileTransfer`. Only the holder can cancel with `cancelProfileTransfer` or offer the profile to someone else. `acceptProfileTransfer` checks the recipient again, because the recipient may have received another profile after the offer was made.
 
 ## Why the main rules exist
 
@@ -81,7 +90,7 @@ Profile transfers are not a normal ERC-721 transfer. `transferToken` only create
 | A token cannot be attested by its owner or creator | This blocks self vouching, including parking a token in another wallet and attesting it. | `test_RevertIf_AttestToken_SelfAttestation`, `test_RevertIf_AttestToken_CreatorWhileParked` (`test/unit/Attestation.t.sol`) |
 | A root younger than 30 days cannot flag and does not count toward auto flag | Fresh wallets should not be able to create fast fake signal. A new root can still attest, but only established roots affect the auto flag counters. | `test_RevertIf_FlagToken_RootTooNew`, `test_AutoFlag_IgnoresFreshRoots`, `test_AutoFlag_FreshRootDoesNotCount` (`test/unit/Flag.t.sol`) |
 | Auto flag needs at least 20 counted attestations and at least one third revoked | The threshold avoids a tiny number of revokes flipping a token. It only runs when there is enough counted history. | `test_AutoFlag_WhenThresholdExceeded`, `test_AutoFlag_SkippedBelowMinAttestations`, `test_Fuzz_AutoFlag_ThresholdAndOneTime` (`test/unit/Flag.t.sol`) |
-| Profile transfer is two step | The recipient must opt in, so a wallet cannot be forced to receive a profile. | `test_TransferToken_Profile_RequiresAcceptance`, `test_RevertIf_TransferToken_ProfileRecipientHasNoRoot`, `test_RevertIf_AcceptProfileTransfer_NotRecipient` (`test/unit/ProfileTransfer.t.sol`) |
+| Profile transfer is two step | The recipient must opt in, so a wallet cannot be forced to receive a profile. | `test_TransferToken_ProfileOnlyOffers`, `test_AcceptProfileTransfer`, `test_RevertIf_TransferToken_ProfileRecipientHasNoRoot`, `test_RevertIf_AcceptProfileTransfer_NotRecipient` (`test/unit/ProfileTransfer.t.sol`) |
 
 ## Token types and IDs
 
@@ -112,9 +121,9 @@ Attestation and flag state is split on purpose. `IdentitySystem.tokens[tokenId]`
 
 The contracts record on-chain facts, but they cannot prove a real person is unique.
 
-For example, one person can control 20 wallets, create one root on each, wait 30 days, have each root attest a target token, then revoke those attestations. If those are the first 20 counted attestations on that token, the code will set `isFlagged` to true and increase `flagCount` by 1 (`FlagModule._checkFlaggingThresholdInternal`). I traced this path in code and also wrote a local Foundry test for this scenario, but `forge` is not installed in this environment so I could not execute it here.
+For example, one person can control 20 wallets, create one root on each, wait 30 days, have each root attest a target token, then revoke those attestations. If those are the first 20 counted attestations on that token, 7 of the 20 revokes are enough to trigger the auto flag (`7 * 3 >= 20`, while `6 * 3 < 20`). The flag appears on the 7th revoke, and `FlagModule._checkFlaggingThresholdInternal` sets `isFlagged` to true and increases `flagCount` by 1. The executed Foundry test for this scenario is `test_20AgedRootsFromOneControllerAutoFlagOnSeventhRevoke` in `test/unit/AutoFlagAbuse.t.sol`.
 
-This is not undone by the contract. There is no unflag or unrevoke function. The counted totals and revoked totals stay on the token record. The token owner can burn the token, but burning only removes token ownership data and the token record; it does not create a positive trust signal and does not erase the fact that the flag happened while the token existed.
+This is not undone by the contract. There is no unflag or unrevoke function. The counted totals and revoked totals stay on the token record, so further revokes cannot clear the flag or add a second auto flag. The token owner can burn the token, which deletes the token record (including `isFlagged` and the counts) and ownership data, but the attestation records remain. Burning does not create a positive trust signal and does not erase the fact that the flag happened while the token existed.
 
 ## Facts and trust
 

@@ -21,7 +21,7 @@ Only the `v0.0.7` deployment has a published git tag in this repository (`v0.0.7
 
 ## Deploying
 
-Use the deployment steps in [README.md](README.md#4-deploy-locally) (local Anvil) and [README.md](README.md#5-configure-testnet-or-live-deployment) (testnet or live). The README keeps the full command order and safety notes in one place.
+Use the deployment steps in [SETUP.md](SETUP.md#deploy-locally) (local Anvil) and [SETUP.md](SETUP.md#configure-testnet-or-live-deployment) (testnet or live). `SETUP.md` keeps the full command order and safety notes in one place.
 
 For verification, pass the explorer verification flags to `forge script` through `FLAGS` during deployment, or verify later with `forge verify-contract` using the deployed address and constructor arguments. Existing deployments (including Sepolia `v0.0.7`) should also be verified before relying on the explorer's Write Contract tab. To verify `v0.0.7`, check out its `v0.0.7` git tag and submodule commits (`git checkout v0.0.7 && git submodule update --init --recursive`) before running `forge verify-contract`, because `src/` and `foundry.toml` changed after that tag.
 
