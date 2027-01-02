@@ -47,3 +47,20 @@ jobs:
             - name: Static Analysis (Slither)
               uses: crytic/slither-action@v0.3.0
               continue-on-error: true
+
+    e2e:
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@v4
+              with:
+                  submodules: recursive
+
+            - name: Install Foundry
+              uses: foundry-rs/foundry-toolchain@v1
+              with:
+                  version: v1.11.0
+
+            - name: Run end-to-end test
+              run: make e2e
