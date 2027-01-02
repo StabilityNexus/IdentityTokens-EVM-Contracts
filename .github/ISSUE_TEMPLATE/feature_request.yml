@@ -1,0 +1,50 @@
+name: Feature Request
+description: Suggest a contract, test, or tooling improvement
+title: "[FEATURE]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe the problem and use case before proposing an implementation.
+
+  - type: textarea
+    id: feature-description
+    attributes:
+      label: Feature and its Use Cases
+      description: What problem would this solve, and how would it be used?
+      placeholder: |
+        - Current gap:
+        - Proposed behavior or improvement:
+        - Who benefits and how:
+    validations:
+      required: true
+
+  - type: textarea
+    id: test-coverage-gap
+    attributes:
+      label: If proposing tests, what bug would current tests miss?
+      description: Optional. Give a concrete regression the new test would catch and explain why existing tests would pass with that bug.
+      placeholder: A change that would break the new test but pass the current suite...
+    validations:
+      required: false
+
+  - type: textarea
+    id: additional-context
+    attributes:
+      label: Additional Context
+      description: Add related code, tests, issues, or references.
+      placeholder: Links or examples, if available...
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: terms
+    attributes:
+      label: Code of Conduct
+      description: By submitting this issue, you agree to follow our Code of Conduct and join our Discord.
+      options:
+        - label: I have joined the [Discord server](https://discord.gg/eqYhuFzuKN) and will post updates there
+          required: true
+        - label: I have searched existing issues to avoid duplicates
+          required: true
