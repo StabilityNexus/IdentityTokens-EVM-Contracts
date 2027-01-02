@@ -82,7 +82,6 @@
 ### 🚀 CI/CD & DevOps
 
 - **GitHub Actions:** Automated lint, build (Forge), and test workflows
-- **Pre-commit Hooks:** Code quality enforcement before commits
 - **Package Manager:** npm
 
 ---
@@ -100,15 +99,16 @@ The smart contracts are currently deployed on the Ethereum **Sepolia Testnet**:
 
 ## 🔄 Workflow
 
-To understand the development process, contribution flow, and project structure, please refer to the detailed workflow guide:
+For the contribution flow, see the contribution guide:
 
-👉 [View Workflow](docs/WORKFLOWS.md)
+[Contributing](CONTRIBUTING.md)
 
 ---
 
-## 🚀 Getting Started
+## Getting started
 
-### Prerequisites
+Follow [SETUP.md](SETUP.md) to install pinned dependencies, build, test, and deploy.
+
 
 To build, test, and deploy the smart contracts, ensure the following tools are installed:
 
@@ -194,6 +194,9 @@ forge test -vvvv
 
 #### Gas Snapshot Checks
 
+## Gas Snapshot Checks
+
+
 CI checks deterministic test gas usage against the committed `.gas-snapshot`. Fuzz and invariant tests still run
 in CI, but their generated sequences vary between runs, so the exact snapshot check excludes them. The committed
 baseline was generated with Foundry v1.11.0; use that version when running this check locally:
@@ -209,46 +212,6 @@ regenerate the baseline, review its diff, and commit it with the change:
 FOUNDRY_PROFILE=ci forge snapshot --no-match-test '^(test_Fuzz|invariant_)'
 git diff -- .gas-snapshot
 ```
-
-### 4. Deploy Locally
-
-Start Anvil in one terminal:
-
-```bash
-anvil --host 127.0.0.1 --chain-id 31337
-```
-
-In a second terminal, from the repository root:
-
-```bash
-make deploy-anvil
-```
-
-The deployment script uses Anvil's public test accounts and prints the deployed contract addresses.
-No `.env` file is needed for local development. These accounts are for local testing only.
-Restarting Anvil without saved state resets the local chain; deploy again afterward.
-
-### 5. Configure Testnet or Live Deployment
-
-Copy the environment template:
-
-```bash
-make env
-```
-
-Set `RPC_URL` to the target network's RPC endpoint and `PRIVATE_KEY` to the deployment account's key.
-Keep `.env` private; it is ignored by Git. The optional `DEV` and `DEV_FEE_RECEIVER` settings default to the
-AOSSIE wallet. `DEV_FEE` defaults to 100 (a suggested donation equal to the transaction gas fee), with a maximum of 5000.
-Leave optional settings commented out to keep their defaults.
-
-After checking the target network and deployment account, deploy with:
-
-```bash
-make deploy
-```
-
-This broadcasts transactions to the configured network. Extra Foundry options can be supplied through `FLAGS`,
-for example `make deploy FLAGS="--legacy"` for a network that requires legacy transactions.
 
 ## We appreciate your feedback and contributions!
 
