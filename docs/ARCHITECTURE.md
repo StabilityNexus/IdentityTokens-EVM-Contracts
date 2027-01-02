@@ -1,6 +1,8 @@
 ﻿# Architecture
 
-This is a short map of how the contracts in this repo fit together. For the full behavior, follow the source files linked below.
+This page explains how the contracts work and why the main rules exist. For full behavior, follow the source files linked below.
+
+## Contract map
 
 ```mermaid
 flowchart LR
@@ -17,51 +19,110 @@ flowchart LR
   IdentitySystem -->|cleanupBurnedProfile on burn| ProfileSystem
 ```
 
-## Contract layout
+`IdentitySystem` is the main ERC-721 contract. It owns token state and implements the hooks that the modules need. `ProfileSystem` owns profile metadata and is the contract users call for profile creation and edits.
 
-- [`src/IdentitySystem.sol`](../src/IdentitySystem.sol) is the main ERC-721 contract. It inherits [`DevFeeModule`](../src/modules/DevFeeModule.sol), [`AttestationModule`](../src/modules/AttestationModule.sol), and [`FlagModule`](../src/modules/FlagModule.sol). It creates root and sub tokens, mints profile tokens when `ProfileSystem` asks it to, keeps wallet and root token indexes, and builds `tokenURI`.
-- [`src/ProfileSystem.sol`](../src/ProfileSystem.sol) owns profile metadata. Users call `createProfile` and `updateProfile` here directly. It validates and reserves usernames, stores profile fields, calls `IdentitySystem.mintProfileToken` during profile creation, updates editable fields and links, and releases the username when a profile is burned.
-- [`src/modules/DevFeeModule.sol`](../src/modules/DevFeeModule.sol) holds the optional donation settings (`dev`, `devFee`, `devFeeReceiver`) and the two step dev handover.
-- [`src/modules/AttestationModule.sol`](../src/modules/AttestationModule.sol) stores time bound attestations, clamps them to token expiry, and handles revocation.
-- [`src/modules/FlagModule.sol`](../src/modules/FlagModule.sol) handles manual flags by eligible roots and auto flagging after revocation thresholds are reached.
-- [`src/libraries/DataTypes.sol`](../src/libraries/DataTypes.sol), [`src/libraries/Errors.sol`](../src/libraries/Errors.sol), and [`src/libraries/Events.sol`](../src/libraries/Events.sol) keep shared structs, custom errors, and events in one place.
+## Main flows
+
+### Attest, revoke, and auto flag
+
+```mermaid
+flowchart TD
+  A["attestToken(tokenId, duration)"] --> B{"Checks pass?"}
+  B -->|No| X["Revert: no root / not active token / self attestation / already active / token expires too soon"]
+  B -->|Yes| C["Store attestation<br/>set active index<br/>emit AttestationGiven"]
+  C --> D{"Attester root is 30+ days old<br/>and not counted before?"}
+  D -->|Yes| E["totalAttestationCount +1"]
+  D -->|No| F["No count change"]
+  E --> G["Attestation stays active until expiry or revoke"]
+  F --> G
+  G --> H["revokeAttestation(tokenId)"]
+  H --> I{"Checks pass?"}
+  I -->|No| Y["Revert: no root / token missing / no active attestation / not yours / already revoked / expired"]
+  I -->|Yes| J["Set revokedAt<br/>clear active flag<br/>emit AttestationRevoked"]
+  J --> K{"Was this attester counted<br/>and not already counted as revoked?"}
+  K -->|Yes| L["revokedCount +1"]
+  K -->|No| M["No count change"]
+  L --> N{"totalAttestationCount >= 20<br/>and auto flag not set<br/>and revokedCount * 3 >= totalAttestationCount?"}
+  M --> N
+  N -->|Yes| O["flagCount +1<br/>isFlagged = true<br/>emit TokenAutoFlagged"]
+  N -->|No| P["No auto flag"]
+```
+
+Important details from the code:
+- `attestToken` rejects if the caller has no root, the token is not active, the caller is the token owner or creator, there is already an active attestation, or the clamped expiry is not in the future (`AttestationModule.attestToken`).
+- A root younger than 30 days can still attest, but that attestation is not counted for auto flag (`_attesterCounted` is set only when `_isEstablishedRoot` is true).
+- `revokeAttestation` rejects missing token, missing active attestation, wrong attester, already revoked, or expired attestation. It also does not let a revoked/expired attestation be revoked again.
+- Auto flag runs only during `revokeAttestation`. It triggers once when total counted attestations are at least 20 and revoked counted attestations are at least one third.
+
+### Two step profile transfer
+
+```mermaid
+flowchart TD
+  A["Holder calls transferToken(profileId, to)"] --> B{"Checks pass?"}
+  B -->|No| X["Revert: not holder / root transfer / self transfer / zero address / recipient has no root / recipient already has profile"]
+  B -->|Yes| C["Store pendingProfileTransfer<br/>emit ProfileTransferOffered"]
+  C --> D{"Recipient acts?"}
+  D -->|"acceptProfileTransfer(profileId)"| E{"Checks pass?"}
+  E -->|No| Y["Revert: no pending transfer / wrong recipient / recipient already has profile"]
+  E -->|Yes| F["Clear pending transfer<br/>move hasProfile flag<br/>move token with _moveToken<br/>emit TokenTransferred"]
+  D -->|"cancelProfileTransfer(profileId)"| G{"Checks pass?"}
+  G -->|No| Z["Revert: not holder / no pending transfer"]
+  G -->|Yes| H["Clear pending transfer<br/>emit ProfileTransferCancelled"]
+  D -->|"Holder offers to someone else"| I["Cancel old pending offer<br/>store new recipient<br/>emit cancelled + offered"]
+```
+
+Profile transfers are not a normal ERC-721 transfer. `transferToken` only creates an offer for profile tokens. The recipient must accept it with `acceptProfileTransfer`. The holder can cancel with `cancelProfileTransfer`. `acceptProfileTransfer` checks the recipient again, because the recipient may have received another profile after the offer was made.
+
+## Why the main rules exist
+
+| Rule | Why it exists | Test that proves it |
+| --- | --- | --- |
+| Root tokens cannot be transferred | A root is the anchor identity for a wallet (`ownerToRootId` points to it and modules use it as caller identity). Moving it would break that link. | `test_RevertIf_TransferToken_Root` (`test/unit/Token.t.sol`) |
+| A token cannot be attested by its owner or creator | This blocks self vouching, including parking a token in another wallet and attesting it. | `test_RevertIf_AttestToken_SelfAttestation`, `test_RevertIf_AttestToken_CreatorWhileParked` (`test/unit/Attestation.t.sol`) |
+| A root younger than 30 days cannot flag and does not count toward auto flag | Fresh wallets should not be able to create fast fake signal. A new root can still attest, but only established roots affect the auto flag counters. | `test_RevertIf_FlagToken_RootTooNew`, `test_AutoFlag_IgnoresFreshRoots`, `test_AutoFlag_FreshRootDoesNotCount` (`test/unit/Flag.t.sol`) |
+| Auto flag needs at least 20 counted attestations and at least one third revoked | The threshold avoids a tiny number of revokes flipping a token. It only runs when there is enough counted history. | `test_AutoFlag_WhenThresholdExceeded`, `test_AutoFlag_SkippedBelowMinAttestations`, `test_Fuzz_AutoFlag_ThresholdAndOneTime` (`test/unit/Flag.t.sol`) |
+| Profile transfer is two step | The recipient must opt in, so a wallet cannot be forced to receive a profile. | `test_TransferToken_Profile_RequiresAcceptance`, `test_RevertIf_TransferToken_ProfileRecipientHasNoRoot`, `test_RevertIf_AcceptProfileTransfer_NotRecipient` (`test/unit/ProfileTransfer.t.sol`) |
 
 ## Token types and IDs
 
-`DataTypes.TokenType` defines three token types: `ROOT`, `SUB`, and `PROFILE`.
-
-`IdentitySystem` keeps a separate counter per type (`minted[TokenType]`). A new id is built like this:
+`DataTypes.TokenType` defines `ROOT`, `SUB`, and `PROFILE`. `IdentitySystem` keeps a separate counter per type and builds ids like this:
 
 ```solidity
 uint256 serial = ++minted[uint256(t)];
 return (uint256(t) + 1) * SERIAL_SPACE + ((serial * MIX + uint256(t) * SALT) % SERIAL_SPACE);
 ```
 
-The first digit block encodes the type (`type + 1`), and the remaining 10 digits are a mixed serial. `tokenTypeOf(id)` decodes the type from the id, and `formatTokenId(id)` renders the user facing form (`id-...`, `tk-...`, `pf-...`).
-
-Root tokens are soulbound. Profile tokens move in two steps: the holder offers the transfer with `transferToken`, the recipient accepts with `acceptProfileTransfer`, and the holder can cancel with `cancelProfileTransfer` before acceptance.
+The first digit block encodes the type and the last 10 digits are a mixed serial. `tokenTypeOf(id)` decodes the type and `formatTokenId(id)` renders the UI form (`id-...`, `tk-...`, `pf-...`).
 
 ## Profile data
 
-`ProfileSystem` stores profile metadata in `profiles[tokenId]` and keeps lookups such as `usernameTaken`, `usernameToProfileTokenId`, and `hasMintedProfile`. A profile needs a valid, unique username (3 to 32 chars, `a-z`, `0-9`, `.`, `_`). The username is permanent; other profile fields can be updated through `updateProfile`, and custom links are read in pages with `getLinks`.
+`ProfileSystem` stores profile metadata in `profiles[tokenId]` and keeps lookups such as `usernameTaken`, `usernameToProfileTokenId`, and `hasMintedProfile`. A profile needs a valid, unique username (3 to 32 chars, `a-z`, `0-9`, `.`, `_`). The username is permanent. Other fields can change through `updateProfile`, and custom links are read in pages with `getLinks`.
 
-When a profile is burned, IdentitySystem clears the token ownership/index data and ProfileSystem clears the profile record and username mappings. The username can be registered again later. `hasMintedProfile` is set when a wallet creates a profile and stays true, so the wallet that created a profile cannot create another one. A wallet that only received a profile by transfer and then burned it can still create its first profile if it never created one before.
+When a profile is burned, IdentitySystem clears ownership and index data and ProfileSystem clears the profile record and username mappings. The username can be registered again later. `hasMintedProfile` stays true for the wallet that created the profile, so that wallet cannot create another one. A wallet that only received a profile by transfer and then burned it can still create its first profile if it never created one before.
 
-## Storage layout notes
+## Storage notes
 
-IdentitySystem keeps the main on chain indexes:
+The storage fields are mostly direct mappings from code. The part that is easy to miss is token list removal.
 
-- `ownerToRootId` maps a wallet address to its root token id, and `rootIdentities` maps that root token id to the `RootIdentity` record (so the lookup goes wallet -> root id -> root record).
-- `tokens` stores token records by token id.
-- `walletTokens` and `rootToTokenIds` store token id lists per wallet and per root.
-- `_walletTokenIndex` and `_rootTokenIndex` store the array position for each token id, so removals use swap and pop in O(1) instead of shifting the whole array.
-- `hasProfile` tracks whether a wallet currently holds a profile; `getProfileTokenId(wallet)` scans that wallet's `walletTokens` list to find the current profile token.
+`walletTokens` and `rootToTokenIds` are arrays because the contract needs to list tokens by wallet and by root. When a token is removed, `_removeFromWalletList` and `_removeFromRootTokenList` swap the last item into the removed slot, update that moved token's index, then pop the last item. This keeps removal O(1) and avoids shifting the whole array. The extra index mappings (`_walletTokenIndex`, `_rootTokenIndex`) exist only to make that swap-and-pop possible.
 
-Flag state and lifetime attestation counters (`isFlagged`, `flagCount`, `totalAttestationCount`, `revokedCount`) are stored on the token record in `IdentitySystem` (`tokens[tokenId]`) and are removed when the token is burned. `totalAttestationCount` only counts eligible roots for auto-flag logic, not every attestation. The active attestation count is not stored on the token record; `getActiveAttestationCount` calculates it from the attestation records kept by `AttestationModule`. Those attestation records and the module's flagged/counted tracking remain after a burn.
+Attestation and flag state is split on purpose. `IdentitySystem.tokens[tokenId]` stores token facts such as `isFlagged`, `flagCount`, `totalAttestationCount`, and `revokedCount`. `AttestationModule` stores the attestation records and the lookup maps used to answer "has this root attested this token" and "which tokens did this root attest". `getActiveAttestationCount` is calculated from those records, not stored on the token.
+
+## Limits and abuse
+
+The contracts record on-chain facts, but they cannot prove a real person is unique.
+
+For example, one person can control 20 wallets, create one root on each, wait 30 days, have each root attest a target token, then revoke those attestations. If those are the first 20 counted attestations on that token, the code will set `isFlagged` to true and increase `flagCount` by 1 (`FlagModule._checkFlaggingThresholdInternal`). I traced this path in code and also wrote a local Foundry test for this scenario, but `forge` is not installed in this environment so I could not execute it here.
+
+This is not undone by the contract. There is no unflag or unrevoke function. The counted totals and revoked totals stay on the token record. The token owner can burn the token, but burning only removes token ownership data and the token record; it does not create a positive trust signal and does not erase the fact that the flag happened while the token existed.
 
 ## Facts and trust
 
 The contracts record facts, and each app decides who to trust.
+
+An app can safely read facts such as: this wallet has a root, this token exists, this profile username points to this token, this token has active attestations, this token was flagged, or this address is the current owner. An app must decide what those facts mean.
+
+Example: an app that wants "one person, one account" could require a wallet with a root, a profile token, no flag, and at least 3 active attestations from roots older than 30 days that the app already trusts. Another app could use a different rule. The contracts give the facts; the app chooses the policy.
 
 ## Upgrades
 
